@@ -115,7 +115,7 @@
   height: 100%;
   min-width: 0;
   color: #D2D1CC;
-  font-family: var(--display, 'Space Grotesk', sans-serif);
+  font-family: var(--editorial, 'Syne', sans-serif);
 }
 
 .hero-tech-canvas .tech-text {
@@ -126,7 +126,7 @@
 .hero-intro {
   margin: 28px 0 0;
   max-width: 640px;
-  font-family: var(--display, 'Space Grotesk', sans-serif);
+  font-family: var(--body, 'Space Grotesk', sans-serif);
   font-weight: 500;
   font-size: clamp(20px, 2.2vw, 31px);
   line-height: 1.32;

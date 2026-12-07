@@ -8,7 +8,7 @@ import Navbar from './sections/Navbar/Navbar.jsx';
 import Hero from './sections/Landing/Hero.jsx';
 import CustomCursor from './components/ui/CustomCursor.jsx';
 import SectionLabel from './components/ui/SectionLabel.jsx';
-import FaceHero from './components/ui/FaceHero.jsx';
+import AboutAvatar3D from './components/ui/AboutAvatar3D.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -41,20 +41,24 @@ const skills = ['C++', 'JAVA', 'PYTHON', 'JAVASCRIPT', 'REACT', 'FASTAPI', 'YOLO
 
 function About() {
   return (
-    <section className="about section-shell section-pad" id="about">
-      <SectionLabel number="01" right="A LITTLE ABOUT ME">THE HUMAN BEHIND THE SCREEN</SectionLabel>
-      <div className="about__grid">
-        <div className="reveal"><h2 className="face-hero__sr">Not just lines of code.</h2><FaceHero /></div>
-        <div className="about__copy reveal">
-          <p className="about__lead">Hi, I’m Rudraksh, a Computer Science student who loves turning ideas into products people actually use.</p>
-          <p>From web experiences to AI experiments and engineering prototypes, I enjoy working out how things work, finding better ways to build them, and learning something new along the way.</p>
-          <p>I care about the details: how a product feels, how an interaction responds, and how technology can turn an idea into something real.</p>
-          <a className="text-link" href="#work">A FEW THINGS I'VE BUILT <ArrowUpRight size={16} /></a>
+    <section className="about section-pad" id="about">
+      <div className="section-shell">
+        <SectionLabel number="01" right="A LITTLE ABOUT ME">THE HUMAN BEHIND THE SCREEN</SectionLabel>
+        <div className="about__grid">
+          <div className="about-visual reveal">
+            <AboutAvatar3D />
+          </div>
+          <div className="about__copy reveal">
+            <p className="about__lead">Hi, I’m Rudraksh, a Computer Science student who loves turning ideas into products people actually use.</p>
+            <p>From web experiences to AI experiments and engineering prototypes, I enjoy working out how things work, finding better ways to build them, and learning something new along the way.</p>
+            <p>I care about the details: how a product feels, how an interaction responds, and how technology can turn an idea into something real.</p>
+            <a className="text-link" href="#work">A FEW THINGS I'VE BUILT <ArrowUpRight size={16} /></a>
+          </div>
         </div>
-      </div>
-      <div className="about__bottom reveal" id="skills">
-        <span className="mono">CURRENTLY EXPLORING</span>
-        <div className="skills-cloud">{skills.map((skill) => <span key={skill}>{skill}</span>)}</div>
+        <div className="about__bottom reveal" id="skills">
+          <span className="mono">CURRENTLY EXPLORING</span>
+          <div className="skills-cloud">{skills.map((skill) => <span key={skill}>{skill}</span>)}</div>
+        </div>
       </div>
     </section>
   );

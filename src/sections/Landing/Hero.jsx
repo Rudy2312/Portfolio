@@ -127,7 +127,7 @@ export default function Hero({ isReady = true }) {
               {isReady && (
                 <TechText
                   text="RUDY"
-                  fontWeight={600}
+                  fontWeight={800}
                   fontSize={360}
                   align="left"
                   letterSpacing={-0.035}
