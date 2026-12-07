@@ -4,7 +4,7 @@ export default function SkillDetailPanel({ skill, index, total }) {
   return (
     <aside className="toolkit-detail" aria-live="polite">
       <div className="toolkit-detail__top mono">
-        <span className="toolkit-detail__status">
+        <span className="toolkit-detail__cat">
           <span className="toolkit-detail__dot" aria-hidden="true" />
           {skill.category}
         </span>

@@ -1,141 +1,103 @@
 .toolkit {
   position: relative;
-  background-color: #0b0b0b;
-  border-top: 1px solid var(--line, rgba(244, 242, 235, 0.18));
-  overflow: hidden;
-}
-
-.toolkit__grid-bg {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(to right, rgba(173, 255, 47, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(173, 255, 47, 0.035) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(circle at 65% 50%, #000 20%, transparent 78%);
-  pointer-events: none;
+  background-color: #0e0e0e;
+  border-top: 1px solid rgba(244, 242, 235, 0.14);
 }
 
 .toolkit__inner {
   position: relative;
-  z-index: 1;
 }
 
-.toolkit__layout {
+.toolkit__header {
   display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  grid-template-columns: minmax(0, 1fr) 200px;
   align-items: center;
-  gap: clamp(32px, 5vw, 64px);
+  gap: 32px;
   padding-top: 64px;
-}
-
-.toolkit__left {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+  padding-bottom: 48px;
 }
 
 .toolkit__heading {
   margin: 0;
   font-family: var(--display, 'Space Grotesk', sans-serif);
-  font-weight: 700;
-  font-size: clamp(48px, 6.8vw, 96px);
-  line-height: 0.88;
-  letter-spacing: -0.07em;
+  font-weight: 600;
+  font-size: clamp(38px, 5.2vw, 72px);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
   color: var(--paper, #f4f2eb);
-}
-
-.toolkit__heading span {
-  color: #adff2f;
 }
 
 .toolkit__subtitle {
-  margin: 0;
-  max-width: 440px;
-  font-size: 14px;
-  line-height: 1.75;
+  margin: 16px 0 0;
+  max-width: 480px;
+  font-size: 15px;
+  line-height: 1.7;
   color: var(--muted, #92928c);
 }
 
-.toolkit-detail {
-  padding: 20px 22px;
-  border-radius: 12px;
-  background: rgba(18, 18, 18, 0.9);
-  border: 1px solid rgba(173, 255, 47, 0.25);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+.toolkit-wireframe {
+  width: 180px;
+  height: 180px;
+  justify-self: end;
+  pointer-events: none;
+  opacity: 0.85;
 }
 
-.toolkit-detail__top {
+.toolkit__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  align-items: start;
+  gap: clamp(32px, 5vw, 72px);
+}
+
+.toolkit__groups {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--muted, #92928c);
-  margin-bottom: 10px;
+  flex-direction: column;
 }
 
-.toolkit-detail__status {
+.toolkit-group {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 24px;
+  padding: 26px 0;
+  border-top: 1px solid rgba(244, 242, 235, 0.14);
+}
+
+.toolkit-group:last-child {
+  border-bottom: 1px solid rgba(244, 242, 235, 0.14);
+}
+
+.toolkit-group__meta {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  color: var(--muted, #92928c);
+}
+
+.toolkit-group__num {
   color: #adff2f;
 }
 
-.toolkit-detail__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #adff2f;
-  box-shadow: 0 0 8px rgba(173, 255, 47, 0.8);
-}
-
-.toolkit-detail__name {
-  margin: 0 0 6px;
-  font-family: var(--display, 'Space Grotesk', sans-serif);
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  color: var(--paper, #f4f2eb);
-}
-
-.toolkit-detail__desc {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.6;
-  color: #c9c9c2;
-}
-
-.toolkit__categories {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line, rgba(244, 242, 235, 0.18));
-}
-
-.toolkit__category {
-  display: grid;
-  grid-template-columns: 92px 1fr;
-  align-items: start;
-  gap: 12px;
-}
-
-.toolkit__cat-label {
-  color: var(--muted, #92928c);
-  padding-top: 7px;
-}
-
-.toolkit__cat-items {
+.toolkit-group__items {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 10px;
 }
 
-.toolkit__tag {
-  padding: 6px 11px;
+.toolkit-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
   border-radius: 999px;
-  border: 1px solid rgba(244, 242, 235, 0.16);
+  border: 1px solid rgba(244, 242, 235, 0.14);
   background: transparent;
-  color: #c9c9c2;
+  color: #d7d5ce;
+  font-family: var(--display, 'Space Grotesk', sans-serif);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   cursor: pointer;
   transition:
     border-color 0.2s ease,
@@ -143,115 +105,114 @@
     background-color 0.2s ease;
 }
 
-.toolkit__tag:hover,
-.toolkit__tag:focus-visible,
-.toolkit__tag.is-active {
+.toolkit-item__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: rgba(244, 242, 235, 0.28);
+  transition: background-color 0.2s ease;
+}
+
+.toolkit-item:hover,
+.toolkit-item:focus-visible,
+.toolkit-item.is-active {
   border-color: #adff2f;
-  color: #0b0b0b;
-  background-color: #adff2f;
+  color: var(--paper, #f4f2eb);
   outline: none;
 }
 
-.toolkit__right {
-  position: relative;
-  width: 100%;
-  min-height: 540px;
+.toolkit-item:hover .toolkit-item__dot,
+.toolkit-item:focus-visible .toolkit-item__dot,
+.toolkit-item.is-active .toolkit-item__dot {
+  background-color: #adff2f;
+}
+
+.toolkit-item.is-selected {
+  background-color: rgba(173, 255, 47, 0.08);
+}
+
+.toolkit__aside {
+  position: sticky;
+  top: 120px;
+}
+
+.toolkit-detail {
+  padding: 26px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(244, 242, 235, 0.14);
+}
+
+.toolkit-detail__top {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  color: var(--muted, #92928c);
+  margin-bottom: 16px;
 }
 
-.toolkit-orbit {
-  width: 100%;
-  height: 540px;
-}
-
-.toolkit-chip-3d {
+.toolkit-detail__cat {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 13px;
-  border-radius: 999px;
-  border: 1px solid rgba(244, 242, 235, 0.22);
-  background: rgba(14, 14, 14, 0.88);
-  backdrop-filter: blur(8px);
-  color: #f4f2eb;
-  font-family: var(--mono, 'DM Mono', monospace);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    transform 0.22s ease,
-    border-color 0.22s ease,
-    box-shadow 0.22s ease,
-    color 0.22s ease;
+  color: var(--paper, #f4f2eb);
 }
 
-.toolkit-chip-3d__dot {
+.toolkit-detail__dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: #adff2f;
 }
 
-.toolkit-chip-3d.is-hovered,
-.toolkit-chip-3d.is-selected,
-.toolkit-chip-3d:focus-visible {
-  border-color: #adff2f;
-  color: #adff2f;
-  transform: scale(1.08);
-  box-shadow: 0 0 18px rgba(173, 255, 47, 0.32);
-  outline: none;
+.toolkit-detail__name {
+  margin: 0 0 8px;
+  font-family: var(--display, 'Space Grotesk', sans-serif);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--paper, #f4f2eb);
 }
 
-.toolkit__mobile-cards {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.toolkit-detail__desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--muted, #92928c);
 }
 
-.toolkit__mobile-card {
-  padding: 18px;
-  border-radius: 12px;
-  background: #141414;
-  border: 1px solid rgba(244, 242, 235, 0.12);
-}
-
-.toolkit__mobile-card-head {
-  color: #adff2f;
-  margin-bottom: 12px;
-}
-
-.toolkit__mobile-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-@media (max-width: 1024px) {
-  .toolkit__layout {
+@media (max-width: 960px) {
+  .toolkit__body {
     grid-template-columns: 1fr;
-    gap: 36px;
+    gap: 32px;
   }
 
-  .toolkit__right {
-    min-height: 440px;
-  }
-
-  .toolkit-orbit {
-    height: 440px;
+  .toolkit__aside {
+    position: static;
   }
 }
 
-@media (max-width: 768px) {
-  .toolkit__right {
-    min-height: auto;
+@media (max-width: 640px) {
+  .toolkit__header {
+    grid-template-columns: 1fr;
+    padding-top: 44px;
+    padding-bottom: 28px;
   }
 
-  .toolkit__category {
+  .toolkit-wireframe {
+    display: none;
+  }
+
+  .toolkit-group {
     grid-template-columns: 1fr;
-    gap: 8px;
+    gap: 12px;
+    padding: 20px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolkit-item,
+  .toolkit-item__dot {
+    transition: none;
   }
 }
