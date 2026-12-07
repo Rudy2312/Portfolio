@@ -1,229 +1,135 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
 import './AboutAvatar3D.css';
 
 /**
- * Three.js GLB stage for the About section.
- * Loads `/models/rudraksh-avatar.glb`, inspects its scene hierarchy,
- * computes its bounding box, and frames it from the chest upward.
+ * 3D chibi developer avatar with live cursor-tracking eyes and subtle head tilt.
  */
-export default function AboutAvatar3D({ modelUrl = '/models/rudraksh-avatar.glb' }) {
+export default function AboutAvatar3D() {
   const stageRef = useRef(null);
-  const canvasRef = useRef(null);
-  const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'fallback'
+  const rigRef = useRef(null);
+  const leftIrisRef = useRef(null);
+  const rightIrisRef = useRef(null);
 
   useEffect(() => {
     const stage = stageRef.current;
-    const canvas = canvasRef.current;
-    if (!stage || !canvas) return undefined;
-
-    let disposed = false;
-    let rafId = 0;
+    const rig = rigRef.current;
+    const leftIris = leftIrisRef.current;
+    const rightIris = rightIrisRef.current;
+    if (!stage || !rig || !leftIris || !rightIris) return undefined;
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    if (reduceMotion) return undefined;
 
-    let renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        canvas,
-        alpha: true,
-        antialias: true,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      setStatus('fallback');
-      return undefined;
-    }
+    const lxTo = gsap.quickTo(leftIris, 'x', { duration: 0.22, ease: 'power3.out' });
+    const lyTo = gsap.quickTo(leftIris, 'y', { duration: 0.22, ease: 'power3.out' });
+    const rxTo = gsap.quickTo(rightIris, 'x', { duration: 0.22, ease: 'power3.out' });
+    const ryTo = gsap.quickTo(rightIris, 'y', { duration: 0.22, ease: 'power3.out' });
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    const rotYTo = gsap.quickTo(rig, 'rotateY', { duration: 0.55, ease: 'power3.out' });
+    const rotXTo = gsap.quickTo(rig, 'rotateX', { duration: 0.55, ease: 'power3.out' });
 
-    const scene = new THREE.Scene();
-
-    // Orthographic camera sized dynamically from the model's chest-up bounding box
-    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
-    camera.position.set(0, 0.4, 6);
-
-    // Studio lighting: ambient + front-left key + subtle fill + lime back-right rim
-    const ambient = new THREE.AmbientLight(0xffffff, 0.7);
-    const keyLight = new THREE.DirectionalLight(0xfff6ec, 2.1);
-    keyLight.position.set(-2.6, 3.2, 4.2);
-
-    const fillLight = new THREE.DirectionalLight(0xe2e8f0, 0.75);
-    fillLight.position.set(2.2, 1.0, 3.0);
-
-    const rimLight = new THREE.DirectionalLight(0x9cff18, 1.75);
-    rimLight.position.set(3.0, 2.2, -3.2);
-
-    scene.add(ambient, keyLight, fillLight, rimLight);
-
-    const avatarPivot = new THREE.Group();
-    scene.add(avatarPivot);
-
-    let loadedModel = null;
-    let baseY = 0;
-    let frustumHeight = 1.6;
-    const targetRot = { x: 0, y: 0 };
-
-    const updateSize = () => {
-      if (disposed) return;
-      const width = Math.max(1, stage.clientWidth);
-      const height = Math.max(1, stage.clientHeight);
-      const aspect = width / height;
-
-      renderer.setSize(width, height, false);
-      camera.left = (-frustumHeight * aspect) / 2;
-      camera.right = (frustumHeight * aspect) / 2;
-      camera.top = frustumHeight / 2;
-      camera.bottom = -frustumHeight / 2;
-      camera.updateProjectionMatrix();
-      renderer.render(scene, camera);
-    };
-
-    const resizeObserver = new ResizeObserver(updateSize);
-    resizeObserver.observe(stage);
-
-    const loader = new GLTFLoader();
-    loader.load(
-      modelUrl,
-      (gltf) => {
-        if (disposed) return;
-
-        const root = gltf.scene;
-        const hierarchy = { meshes: [], bones: [] };
-
-        root.traverse((node) => {
-          if (node.isMesh) {
-            hierarchy.meshes.push(node.name || 'mesh');
-            node.frustumCulled = false;
-          }
-          if (node.isBone) {
-            hierarchy.bones.push(node.name);
-          }
-        });
-
-        // Compute world bounding box, center X/Z, and frame from the chest upward
-        const box = new THREE.Box3().setFromObject(root);
-        const size = box.getSize(new THREE.Vector3());
-        const center = box.getCenter(new THREE.Vector3());
-
-        root.position.x -= center.x;
-        root.position.z -= center.z;
-
-        const isFullBody = size.y / Math.max(size.x, size.z, 0.001) > 1.75;
-        const chestY = isFullBody ? box.min.y + size.y * 0.58 : box.min.y + size.y * 0.12;
-        const headTopY = box.max.y;
-        const framedHeight = Math.max(0.2, headTopY - chestY);
-        const focusY = (chestY + headTopY) * 0.5;
-
-        root.position.y -= focusY;
-        baseY = 0;
-        frustumHeight = framedHeight / 0.76;
-
-        avatarPivot.userData.hierarchy = hierarchy;
-        avatarPivot.add(root);
-        loadedModel = root;
-
-        setStatus('ready');
-        updateSize();
-      },
-      undefined,
-      () => {
-        if (!disposed) {
-          setStatus('fallback');
-        }
-      },
-    );
-
-    const onPointerMove = (event) => {
-      if (reduceMotion || coarsePointer) return;
+    const updateGaze = (clientX, clientY) => {
       const rect = stage.getBoundingClientRect();
-      const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
-      const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
-      targetRot.y = Math.max(-1, Math.min(1, nx)) * 0.18;
-      targetRot.x = Math.max(-1, Math.min(1, ny)) * 0.08;
+      if (!rect.width || !rect.height) return;
+
+      // Eye bridge center is ~50% X, ~41% Y of the 1:1 stage
+      const originX = rect.left + rect.width * 0.5;
+      const originY = rect.top + rect.height * 0.41;
+
+      const dx = clientX - originX;
+      const dy = clientY - originY;
+      const dist = Math.hypot(dx, dy);
+      const maxRange = Math.max(220, rect.width * 0.75);
+      const norm = Math.min(1, dist / maxRange);
+      const angle = Math.atan2(dy, dx);
+
+      const maxEyeX = rect.width * 0.022;
+      const maxEyeY = rect.height * 0.015;
+      const eyeX = Math.cos(angle) * norm * maxEyeX;
+      const eyeY = Math.sin(angle) * norm * maxEyeY;
+
+      lxTo(eyeX);
+      lyTo(eyeY);
+      rxTo(eyeX);
+      ryTo(eyeY);
+
+      const tiltX = Math.max(-1, Math.min(1, dx / (window.innerWidth * 0.5)));
+      const tiltY = Math.max(-1, Math.min(1, dy / (window.innerHeight * 0.5)));
+      rotYTo(tiltX * 7);
+      rotXTo(tiltY * -4);
     };
 
+    const onPointerMove = (event) => updateGaze(event.clientX, event.clientY);
     const onPointerLeave = () => {
-      targetRot.x = 0;
-      targetRot.y = 0;
+      lxTo(0);
+      lyTo(0);
+      rxTo(0);
+      ryTo(0);
+      rotYTo(0);
+      rotXTo(0);
     };
 
-    stage.addEventListener('pointermove', onPointerMove, { passive: true });
-    stage.addEventListener('pointerleave', onPointerLeave, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    document.addEventListener('mouseleave', onPointerLeave, { passive: true });
 
-    const clock = new THREE.Clock();
-    const animate = () => {
-      if (disposed) return;
-      rafId = requestAnimationFrame(animate);
-
-      if (loadedModel && !reduceMotion) {
-        const t = clock.getElapsedTime();
-        avatarPivot.position.y = baseY + Math.sin(t * 1.4) * 0.04;
-        avatarPivot.rotation.y += (targetRot.y - avatarPivot.rotation.y) * 0.08;
-        avatarPivot.rotation.x += (targetRot.x - avatarPivot.rotation.x) * 0.08;
-      }
-
-      renderer.render(scene, camera);
+    // Subtle periodic natural blink
+    let blinkTimer = 0;
+    const scheduleBlink = () => {
+      const delay = 2800 + Math.random() * 2600;
+      blinkTimer = window.setTimeout(() => {
+        gsap.to([leftIris, rightIris], {
+          scaleY: 0.12,
+          duration: 0.08,
+          yoyo: true,
+          repeat: 1,
+          ease: 'power2.inOut',
+          onComplete: scheduleBlink,
+        });
+      }, delay);
     };
-
-    if (!reduceMotion) {
-      rafId = requestAnimationFrame(animate);
-    }
+    scheduleBlink();
 
     return () => {
-      disposed = true;
-      cancelAnimationFrame(rafId);
-      resizeObserver.disconnect();
-      stage.removeEventListener('pointermove', onPointerMove);
-      stage.removeEventListener('pointerleave', onPointerLeave);
-
-      if (loadedModel) {
-        loadedModel.traverse((node) => {
-          if (node.isMesh) {
-            node.geometry?.dispose();
-            const mats = Array.isArray(node.material) ? node.material : [node.material];
-            mats.forEach((mat) => {
-              if (!mat) return;
-              Object.values(mat).forEach((val) => {
-                if (val && typeof val.dispose === 'function') val.dispose();
-              });
-              mat.dispose?.();
-            });
-          }
-        });
-      }
-      renderer.dispose();
+      window.clearTimeout(blinkTimer);
+      window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('mouseleave', onPointerLeave);
+      gsap.killTweensOf([leftIris, rightIris, rig]);
     };
-  }, [modelUrl]);
+  }, []);
 
   return (
     <div
       ref={stageRef}
-      className="avatar-stage"
-      aria-label="Stylized 3D developer avatar"
+      className="chibi-stage"
+      role="img"
+      aria-label="3D chibi developer avatar whose eyes follow the cursor"
     >
-      <canvas
-        ref={canvasRef}
-        className="avatar-stage__canvas"
-        style={{ display: status === 'fallback' ? 'none' : 'block' }}
-      />
+      <div ref={rigRef} className="chibi-rig">
+        <img
+          className="chibi-img"
+          src="/images/rudy-chibi-avatar.jpg"
+          alt="Rudraksh 3D chibi avatar"
+        />
 
-      {status === 'fallback' && (
-        <div className="avatar-stage__fallback">
-          <img
-            className="avatar-stage__poster"
-            src="/images/face-poster.webp"
-            alt="Rudraksh portrait"
-          />
+        <div className="chibi-eye chibi-eye--left" aria-hidden="true">
+          <div ref={leftIrisRef} className="chibi-iris">
+            <span className="chibi-pupil" />
+            <span className="chibi-glint chibi-glint--main" />
+            <span className="chibi-glint chibi-glint--sub" />
+          </div>
         </div>
-      )}
+
+        <div className="chibi-eye chibi-eye--right" aria-hidden="true">
+          <div ref={rightIrisRef} className="chibi-iris">
+            <span className="chibi-pupil" />
+            <span className="chibi-glint chibi-glint--main" />
+            <span className="chibi-glint chibi-glint--sub" />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
