@@ -1,0 +1,45 @@
+/* FaceHero — ASCII portrait. Scoped to .face-hero. Ink follows the surrounding text colour;
+   override --face-ink / --face-iris on .face-hero to restyle without touching the component. */
+.face-hero {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  /* 57 monospace columns (0.6em wide) by 42 rows (1em tall) */
+  aspect-ratio: 34.2 / 42;
+  container-type: inline-size;
+  color: var(--face-ink, currentColor);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.face-hero__pre {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  /* font-size is derived from the box width so the grid always fills it exactly:
+     width = 57 cols * 0.6em  ->  font-size = width / 34.2 */
+  font-size: 9px;
+  font-size: calc(100cqw / 34.2);
+  font-family: ui-monospace, 'JetBrains Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: pre;
+  font-variant-ligatures: none;
+  font-kerning: none;
+  pointer-events: none;
+  opacity: 0.92;
+}
+
+.face-hero__iris {
+  color: var(--face-iris, var(--accent, #ff6a3d));
+  font-weight: 800;
+  text-shadow: 0 0 0.6em color-mix(in srgb, var(--face-iris, var(--accent, #ff6a3d)) 55%, transparent);
+}
+
+@media (max-width: 640px) {
+  .face-hero { max-width: 420px; margin-inline: auto; }
+}

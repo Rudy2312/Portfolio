@@ -8,6 +8,7 @@ import Navbar from './sections/Navbar/Navbar.jsx';
 import Hero from './sections/Landing/Hero.jsx';
 import CustomCursor from './components/ui/CustomCursor.jsx';
 import SectionLabel from './components/ui/SectionLabel.jsx';
+import FaceHero from './components/ui/FaceHero.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -16,22 +17,22 @@ const LOADER_SESSION_KEY = 'rudraksh-portfolio-loader-complete';
 const projects = [
   {
     number: '01', name: 'MarketPulse', category: 'FINANCIAL TECHNOLOGY', year: '2026',
-    description: 'A trading analytics concept for the Indian market — bringing market data, technical indicators and derivatives insights into one focused workspace.',
+    description: 'A trading analytics concept for the Indian market that brings market data, technical indicators and derivatives insights together in one focused workspace.',
     stack: ['REACT', 'FASTAPI', 'DATA VISUALIZATION'], art: 'market', status: 'IN DEVELOPMENT',
   },
   {
     number: '02', name: 'FarmShield AI', category: 'AI / COMPUTER VISION', year: '2026',
-    description: 'An AI-powered crop protection system exploring how computer vision can help identify crop threats through image-based detection.',
+    description: 'An AI-powered crop-protection system that explores how computer vision can detect threats to crops from images.',
     stack: ['YOLO11N', 'PYTHON', 'FASTAPI', 'REACT'], art: 'farm', status: 'HACKATHON PROJECT',
   },
   {
     number: '03', name: 'Green Sense', category: 'RENEWABLE ENERGY', year: '2026',
-    description: 'A microgrid renewable-energy prototype built to explore smarter energy generation, distribution and sustainability.',
+    description: 'A renewable-energy microgrid prototype that explores smarter generation, distribution and sustainability.',
     stack: ['MICROGRID', 'RENEWABLE ENERGY', 'PROTOTYPING'], art: 'green', status: 'PROTOTYPE',
   },
   {
     number: '04', name: 'Customization Studio', category: 'INTERACTIVE WEB', year: '2026',
-    description: 'A device-skin customization experience with visual previews, theme exploration and a hands-on Pro Mode canvas.',
+    description: 'A device-skin customization experience with live previews, theme exploration and a hands-on Pro Mode canvas.',
     stack: ['REACT', 'JAVASCRIPT', 'CSS', 'UI DESIGN'], art: 'studio', status: 'WEB EXPERIENCE',
   },
 ];
@@ -43,11 +44,11 @@ function About() {
     <section className="about section-shell section-pad" id="about">
       <SectionLabel number="01" right="A LITTLE ABOUT ME">THE HUMAN BEHIND THE SCREEN</SectionLabel>
       <div className="about__grid">
-        <h2 className="about__headline reveal">NOT JUST<br />LINES OF <span>CODE.</span></h2>
+        <div className="reveal"><h2 className="face-hero__sr">Not just lines of code.</h2><FaceHero /></div>
         <div className="about__copy reveal">
-          <p className="about__lead">Hey, I'm Rudraksh — a Computer Science student who loves turning ideas into things people can actually use.</p>
-          <p>From building web experiences to experimenting with AI and engineering prototypes, I enjoy figuring out how things work, finding better ways to build them and learning something new along the way.</p>
-          <p>I care about the details: how a product feels, how an interaction responds and how technology can make an idea real.</p>
+          <p className="about__lead">Hi, I’m Rudraksh, a Computer Science student who loves turning ideas into products people actually use.</p>
+          <p>From web experiences to AI experiments and engineering prototypes, I enjoy working out how things work, finding better ways to build them, and learning something new along the way.</p>
+          <p>I care about the details: how a product feels, how an interaction responds, and how technology can turn an idea into something real.</p>
           <a className="text-link" href="#work">A FEW THINGS I'VE BUILT <ArrowUpRight size={16} /></a>
         </div>
       </div>
@@ -63,14 +64,14 @@ function ProjectArt({ type }) {
   if (type === 'market') return <div className="project-art project-art--market"><div className="market-top mono"><span>MARKET / PULSE</span><span>LIVE FEED — CONCEPT</span></div><div className="market-value">NIFTY<span>50</span></div><div className="market-chart"><svg viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true"><path d="M0 118 L40 105 L73 112 L106 73 L139 87 L173 48 L205 72 L239 66 L272 94 L305 57 L338 64 L371 30 L405 47 L438 22 L471 45 L505 17 L540 34 L570 10 L600 18" fill="none" stroke="currentColor" strokeWidth="3" /></svg></div><div className="market-bottom mono"><span>TECHNICAL ANALYTICS</span><span>▲ +1.28%</span></div></div>;
   if (type === 'farm') return <div className="project-art project-art--farm"><div className="farm-scan"><div className="farm-leaf">✳</div><div className="scan-corners" /></div><div className="farm-label mono"><span>VISION MODEL / 11N</span><span>OBJECT DETECTED</span></div><div className="farm-bottom">FASAL<span>RAKSHA</span></div></div>;
   if (type === 'green') return <div className="project-art project-art--green"><div className="green-sun" /><div className="green-lines"><i /><i /><i /><i /><i /></div><div className="green-label mono">ENERGY / IN BALANCE</div><div className="green-word">GREEN<br /><i>SENSE.</i></div></div>;
-  return <div className="project-art project-art--studio"><div className="studio-swatch studio-swatch--one" /><div className="studio-swatch studio-swatch--two" /><div className="studio-swatch studio-swatch--three" /><div className="studio-device"><div className="studio-device__screen"><span>MAKE IT</span><b>YOURS.</b></div></div><div className="studio-label mono">PERSONALISE / PLAY / CREATE</div></div>;
+  return <div className="project-art project-art--studio"><div className="studio-swatch studio-swatch--one" /><div className="studio-swatch studio-swatch--two" /><div className="studio-swatch studio-swatch--three" /><div className="studio-device"><div className="studio-device__screen"><span>MAKE IT</span><b>YOURS.</b></div></div><div className="studio-label mono">PERSONALIZE / PLAY / CREATE</div></div>;
 }
 
 function Work() {
   return (
     <section className="work section-shell section-pad" id="work">
       <SectionLabel number="02" right="SELECTED EXPERIMENTS">A FEW THINGS I'VE MADE</SectionLabel>
-      <div className="work__intro"><h2 className="work__headline reveal">SELECTED<br /><span>WORK</span><i>↘</i></h2><p className="work__note reveal">A collection of ideas, experiments and projects — each one a chance to learn, build and push a little further.</p></div>
+      <div className="work__intro"><h2 className="work__headline reveal">SELECTED<br /><span>WORK</span><i>↘</i></h2><p className="work__note reveal">A collection of ideas, experiments and projects, each one a chance to learn, build and push a little further.</p></div>
       <div className="project-list" id="projects">
         {projects.map((project) => (
           <article className="project-card reveal" key={project.number}>
@@ -98,7 +99,7 @@ function Journey() {
   return (
     <section className="journey section-shell section-pad" id="research">
       <SectionLabel number="03" right="MILESTONES & MOMENTS">THE JOURNEY SO FAR</SectionLabel>
-      <div className="journey__heading" id="experience"><h2 className="reveal">ALWAYS IN<br /><span>PROGRESS.</span></h2><p className="reveal">Not a finish line. Just proof that curiosity can take you places.</p></div>
+      <div className="journey__heading" id="experience"><h2 className="reveal">ALWAYS IN<br /><span>PROGRESS.</span></h2><p className="reveal">Not a finish line, just proof that curiosity can take you places.</p></div>
       <div className="timeline" id="achievements">{milestones.map(([year, title, detail], index) => <div className="timeline__item reveal" key={title}><span className="timeline__year mono">{year} / 0{index + 1}</span><div className="timeline__content"><h3>{title}</h3><p>{detail}</p></div><Asterisk size={18} /></div>)}</div>
       <div className="journey__quote reveal" id="certifications"><span className="mono">A PERSONAL RULE / 001</span><p>Stay curious.<br /><em>Build the thing.</em><br />Learn from it.</p></div>
     </section>
