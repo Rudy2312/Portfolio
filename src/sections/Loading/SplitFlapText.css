@@ -1,0 +1,91 @@
+.split-flap-text {
+  display: flex;
+  width: max-content;
+  max-width: 90vw;
+  flex-wrap: nowrap;
+  align-items: center;
+  perspective: 700px;
+}
+
+.split-flap__tile {
+  position: relative;
+  display: grid;
+  flex: 0 0 0.68em;
+  width: 0.68em;
+  height: 1.08em;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid rgba(242, 239, 233, 0.08);
+  color: #F2EFE9;
+  font: 500 1em/1 "JetBrains Mono", ui-monospace, monospace;
+  perspective: 700px;
+  transform-style: preserve-3d;
+}
+
+.split-flap__tile::before {
+  position: absolute;
+  z-index: 1;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.55);
+  content: "";
+  pointer-events: none;
+}
+
+.split-flap__tile::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, var(--split-flap-glare)),
+    transparent 42%
+  );
+  content: "";
+  pointer-events: none;
+}
+
+.split-flap__character {
+  position: relative;
+  display: block;
+  z-index: 0;
+  line-height: 1;
+  backface-visibility: hidden;
+  transform-origin: center center;
+}
+
+.split-flap__character.is-flipping {
+  animation-name: split-flap-turn;
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: both;
+}
+
+@keyframes split-flap-turn {
+  0% {
+    opacity: 1;
+    transform: rotateX(0);
+  }
+
+  48% {
+    opacity: 0.35;
+    transform: rotateX(-90deg);
+  }
+
+  52% {
+    opacity: 0.35;
+    transform: rotateX(90deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: rotateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .split-flap__character.is-flipping {
+    animation: none;
+  }
+}
