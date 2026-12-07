@@ -9,6 +9,7 @@ import Hero from './sections/Landing/Hero.jsx';
 import CustomCursor from './components/ui/CustomCursor.jsx';
 import SectionLabel from './components/ui/SectionLabel.jsx';
 import RubberPortrait from './components/ui/RubberPortrait.tsx';
+import ToolkitSection from './sections/Toolkit/ToolkitSection.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -37,8 +38,6 @@ const projects = [
   },
 ];
 
-const skills = ['C++', 'JAVA', 'PYTHON', 'JAVASCRIPT', 'REACT', 'FASTAPI', 'YOLO', 'NUMPY', 'PANDAS', 'GIT', 'FIGMA', 'THREE.JS'];
-
 function About() {
   return (
     <section className="about section-pad" id="about">
@@ -58,10 +57,6 @@ function About() {
             <p>I care about the details: how a product feels, how an interaction responds, and how technology can turn an idea into something real.</p>
             <a className="text-link" href="#work">A FEW THINGS I'VE BUILT <ArrowUpRight size={16} /></a>
           </div>
-        </div>
-        <div className="about__bottom reveal" id="skills">
-          <span className="mono">CURRENTLY EXPLORING</span>
-          <div className="skills-cloud">{skills.map((skill) => <span key={skill}>{skill}</span>)}</div>
         </div>
       </div>
     </section>
@@ -202,6 +197,7 @@ export default function App() {
       <main>
         <Hero isReady={!loading} />
         <About />
+        <ToolkitSection />
         <Work />
         <Journey />
       </main>

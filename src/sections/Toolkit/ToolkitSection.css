@@ -1,0 +1,257 @@
+.toolkit {
+  position: relative;
+  background-color: #0b0b0b;
+  border-top: 1px solid var(--line, rgba(244, 242, 235, 0.18));
+  overflow: hidden;
+}
+
+.toolkit__grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(173, 255, 47, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(173, 255, 47, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at 65% 50%, #000 20%, transparent 78%);
+  pointer-events: none;
+}
+
+.toolkit__inner {
+  position: relative;
+  z-index: 1;
+}
+
+.toolkit__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 64px);
+  padding-top: 64px;
+}
+
+.toolkit__left {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.toolkit__heading {
+  margin: 0;
+  font-family: var(--display, 'Space Grotesk', sans-serif);
+  font-weight: 700;
+  font-size: clamp(48px, 6.8vw, 96px);
+  line-height: 0.88;
+  letter-spacing: -0.07em;
+  color: var(--paper, #f4f2eb);
+}
+
+.toolkit__heading span {
+  color: #adff2f;
+}
+
+.toolkit__subtitle {
+  margin: 0;
+  max-width: 440px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--muted, #92928c);
+}
+
+.toolkit-detail {
+  padding: 20px 22px;
+  border-radius: 12px;
+  background: rgba(18, 18, 18, 0.9);
+  border: 1px solid rgba(173, 255, 47, 0.25);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+}
+
+.toolkit-detail__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted, #92928c);
+  margin-bottom: 10px;
+}
+
+.toolkit-detail__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #adff2f;
+}
+
+.toolkit-detail__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #adff2f;
+  box-shadow: 0 0 8px rgba(173, 255, 47, 0.8);
+}
+
+.toolkit-detail__name {
+  margin: 0 0 6px;
+  font-family: var(--display, 'Space Grotesk', sans-serif);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--paper, #f4f2eb);
+}
+
+.toolkit-detail__desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #c9c9c2;
+}
+
+.toolkit__categories {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line, rgba(244, 242, 235, 0.18));
+}
+
+.toolkit__category {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: start;
+  gap: 12px;
+}
+
+.toolkit__cat-label {
+  color: var(--muted, #92928c);
+  padding-top: 7px;
+}
+
+.toolkit__cat-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.toolkit__tag {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 242, 235, 0.16);
+  background: transparent;
+  color: #c9c9c2;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.toolkit__tag:hover,
+.toolkit__tag:focus-visible,
+.toolkit__tag.is-active {
+  border-color: #adff2f;
+  color: #0b0b0b;
+  background-color: #adff2f;
+  outline: none;
+}
+
+.toolkit__right {
+  position: relative;
+  width: 100%;
+  min-height: 540px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toolkit-orbit {
+  width: 100%;
+  height: 540px;
+}
+
+.toolkit-chip-3d {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 242, 235, 0.22);
+  background: rgba(14, 14, 14, 0.88);
+  backdrop-filter: blur(8px);
+  color: #f4f2eb;
+  font-family: var(--mono, 'DM Mono', monospace);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.22s ease,
+    color 0.22s ease;
+}
+
+.toolkit-chip-3d__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #adff2f;
+}
+
+.toolkit-chip-3d.is-hovered,
+.toolkit-chip-3d.is-selected,
+.toolkit-chip-3d:focus-visible {
+  border-color: #adff2f;
+  color: #adff2f;
+  transform: scale(1.08);
+  box-shadow: 0 0 18px rgba(173, 255, 47, 0.32);
+  outline: none;
+}
+
+.toolkit__mobile-cards {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.toolkit__mobile-card {
+  padding: 18px;
+  border-radius: 12px;
+  background: #141414;
+  border: 1px solid rgba(244, 242, 235, 0.12);
+}
+
+.toolkit__mobile-card-head {
+  color: #adff2f;
+  margin-bottom: 12px;
+}
+
+.toolkit__mobile-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 1024px) {
+  .toolkit__layout {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .toolkit__right {
+    min-height: 440px;
+  }
+
+  .toolkit-orbit {
+    height: 440px;
+  }
+}
+
+@media (max-width: 768px) {
+  .toolkit__right {
+    min-height: auto;
+  }
+
+  .toolkit__category {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
