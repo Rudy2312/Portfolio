@@ -41,16 +41,16 @@ type RubberEngine = {
 const FIXED_STEP = 1 / 120;
 const MAX_FRAME_DELTA = 0.033;
 const MAX_SUBSTEPS = 4;
-const SPRING = 58;
-const DAMPING = 9.5;
-const NEIGHBOUR_COUPLING = 22;
+const SPRING = 72;
+const DAMPING = 7.8;
+const NEIGHBOUR_COUPLING = 14;
 const EDGE_PINNING = 0.92;
-const DESKTOP_BRUSH_RADIUS = 0.16;
-const DESKTOP_MAX_PULL = 0.18;
-const DESKTOP_CLICK_IMPULSE = 0.018;
-const MOBILE_BRUSH_RADIUS = 0.2;
-const MOBILE_MAX_PULL = 0.14;
-const MOBILE_CLICK_IMPULSE = 0.011;
+const DESKTOP_BRUSH_RADIUS = 0.22;
+const DESKTOP_MAX_PULL = 0.26;
+const DESKTOP_CLICK_IMPULSE = 0.032;
+const MOBILE_BRUSH_RADIUS = 0.22;
+const MOBILE_MAX_PULL = 0.18;
+const MOBILE_CLICK_IMPULSE = 0.02;
 
 const smoothstep = (edge0: number, edge1: number, value: number) => {
   const amount = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
@@ -899,6 +899,7 @@ export default function RubberPortrait({
     const point = image ? getTexturePoint(event.clientX, event.clientY, event.currentTarget, image) : null;
     if (!webglReady || !point || !engine?.isCharacterPoint(point.u, point.v)) return;
 
+    event.preventDefault();
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -913,9 +914,7 @@ export default function RubberPortrait({
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
-      dragRef.current = null;
-      delete event.currentTarget.dataset.dragging;
-      engine.releaseDrag();
+      // Continue using window pointer listeners if capture is unsupported
     }
   };
 
@@ -959,7 +958,6 @@ export default function RubberPortrait({
       onPointerMove={onPointerMove}
       onPointerUp={(event) => finishPointer(event, true)}
       onPointerCancel={(event) => finishPointer(event, false)}
-      onLostPointerCapture={(event) => finishPointer(event, false)}
       onPointerLeave={onPointerLeave}
     >
       <img
