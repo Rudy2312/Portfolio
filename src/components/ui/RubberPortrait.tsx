@@ -231,9 +231,12 @@ function createRubberEngine(
 
     void main() {
       vec4 color = texture2D(uTexture, vUv);
-      vec2 edgePosition = (vUv - vec2(0.5, 0.51)) / vec2(0.76, 0.82);
-      float edgeFade = 1.0 - smoothstep(0.60, 1.0, length(edgePosition));
-      gl_FragColor = color * edgeFade;
+      vec2 edgePosition = (vUv - vec2(0.5, 0.52)) / vec2(0.46, 0.52);
+      float edgeFade = 1.0 - smoothstep(0.55, 0.96, length(edgePosition));
+      float luma = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+      float bgFade = smoothstep(0.035, 0.095, luma);
+      float alpha = edgeFade * bgFade;
+      gl_FragColor = color * alpha;
     }
   `;
 

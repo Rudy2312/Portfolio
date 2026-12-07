@@ -35,8 +35,8 @@
   display: block;
   object-fit: contain;
   border-radius: 18px;
-  -webkit-mask-image: radial-gradient(ellipse 76% 82% at 50% 49%, #000 60%, transparent 100%);
-  mask-image: radial-gradient(ellipse 76% 82% at 50% 49%, #000 60%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 46% 50% at 50% 50%, #000 50%, transparent 96%);
+  mask-image: radial-gradient(ellipse 46% 50% at 50% 50%, #000 50%, transparent 96%);
   user-select: none;
   -webkit-user-drag: none;
   transition: opacity 0.16s ease;
