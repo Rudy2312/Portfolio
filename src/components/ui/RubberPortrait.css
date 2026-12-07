@@ -1,0 +1,74 @@
+.about-visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.about-rubber-portrait,
+.rubber-portrait {
+  position: relative;
+  width: min(100%, 480px);
+  aspect-ratio: 1 / 1;
+  overflow: visible;
+  isolation: isolate;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.rubber-portrait[data-can-grab='true'] {
+  cursor: grab;
+}
+
+.rubber-portrait[data-dragging='true'] {
+  cursor: grabbing;
+  touch-action: none;
+}
+
+.rubber-portrait__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  border-radius: 18px;
+  -webkit-mask-image: radial-gradient(ellipse 76% 82% at 50% 49%, #000 60%, transparent 100%);
+  mask-image: radial-gradient(ellipse 76% 82% at 50% 49%, #000 60%, transparent 100%);
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: opacity 0.16s ease;
+}
+
+.rubber-portrait.is-webgl-ready .rubber-portrait__image {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rubber-portrait__canvas {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  display: block;
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .about-rubber-portrait,
+  .rubber-portrait {
+    width: min(100%, 360px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rubber-portrait__canvas {
+    display: none;
+  }
+
+  .rubber-portrait.is-webgl-ready .rubber-portrait__image {
+    opacity: 1;
+  }
+}

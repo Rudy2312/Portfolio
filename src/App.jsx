@@ -8,7 +8,7 @@ import Navbar from './sections/Navbar/Navbar.jsx';
 import Hero from './sections/Landing/Hero.jsx';
 import CustomCursor from './components/ui/CustomCursor.jsx';
 import SectionLabel from './components/ui/SectionLabel.jsx';
-import AboutAvatar3D from './components/ui/AboutAvatar3D.jsx';
+import RubberPortrait from './components/ui/RubberPortrait.tsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -46,7 +46,11 @@ function About() {
         <SectionLabel number="01" right="A LITTLE ABOUT ME">THE HUMAN BEHIND THE SCREEN</SectionLabel>
         <div className="about__grid">
           <div className="about-visual reveal">
-            <AboutAvatar3D />
+            <RubberPortrait
+              src="/images/rudy-chibi-avatar.jpg"
+              alt="Rudraksh, developer and creative technologist"
+              className="about-rubber-portrait"
+            />
           </div>
           <div className="about__copy reveal">
             <p className="about__lead">Hi, I’m Rudraksh, a Computer Science student who loves turning ideas into products people actually use.</p>
