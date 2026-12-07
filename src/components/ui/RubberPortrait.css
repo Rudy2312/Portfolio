@@ -49,9 +49,9 @@
 
 .rubber-portrait__canvas {
   position: absolute;
-  inset: -12%;
-  width: 124%;
-  height: 124%;
+  inset: -18%;
+  width: 136%;
+  height: 136%;
   display: block;
   pointer-events: none;
 }
