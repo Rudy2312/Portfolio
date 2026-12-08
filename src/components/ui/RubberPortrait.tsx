@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import './RubberPortrait.css';
 
-export type ExpressionType = 'idle' | 'stretching' | 'angry' | 'crying' | 'funny';
+export type ExpressionType = 'idle' | 'stretching' | 'happy' | 'angry' | 'crying';
 
 type RubberPortraitProps = {
   src: string;
@@ -56,79 +56,34 @@ const MOBILE_BRUSH_RADIUS = 0.22;
 const MOBILE_MAX_PULL = 0.18;
 const MOBILE_CLICK_IMPULSE = 0.02;
 
-export const SPEECH_MESSAGES: Record<ExpressionType, { text: string; badge: string }> = {
-  idle: {
-    text: "Hello! 👋 I'm Rudraksh! Try dragging or stretching my avatar!",
-    badge: "SAYING HELLO",
-  },
-  stretching: {
-    text: "Wooooah!! 😱 You're stretching me like rubber! Don't pull too hard!!",
-    badge: "STRETCHING",
-  },
-  angry: {
-    text: "Hey!! That hurt! 😤💢 My face isn't bubblegum! Don't stretch me again!",
-    badge: "ANGRY MODE",
-  },
-  crying: {
-    text: "Waaaaah!! 😭💦 Why would you stretch me so hard?! I need a break...",
-    badge: "CRYING TEARS",
-  },
-  funny: {
-    text: "Whoaaa, everything is spinning!! 😵‍💫⭐ Look at all the cartoon stars!",
-    badge: "DIZZY & FUNNY",
-  },
-};
+/*
+ * How hard the face was stretched decides the reaction.
+ * Values are the farthest drag distance as a fraction of the portrait width.
+ *   tap / gentle stretch  -> happy
+ *   medium stretch        -> angry
+ *   hard stretch          -> crying
+ */
+const ANGRY_STRETCH = 0.12;
+const CRY_STRETCH = 0.27;
+const REACTION_DURATION_MS = 3200;
 
-function SpeechBubble({
-  expression,
-  onSelectExpression,
-}: {
-  expression: ExpressionType;
-  onSelectExpression: (expr: ExpressionType) => void;
-}) {
-  const currentMsg = SPEECH_MESSAGES[expression] || SPEECH_MESSAGES.idle;
-
+function SpeechBubble() {
   return (
-    <div className={`speech-bubble speech-bubble--${expression}`}>
-      <div className="speech-bubble__header">
-        <span className="speech-bubble__name">RUDRAKSH</span>
-        <span className="speech-bubble__badge mono">{currentMsg.badge}</span>
-      </div>
-      <p className="speech-bubble__text">{currentMsg.text}</p>
-      <div className="speech-bubble__actions">
-        <button
-          type="button"
-          className={`speech-bubble__btn${expression === 'idle' ? ' is-active' : ''}`}
-          onClick={() => onSelectExpression('idle')}
-        >
-          👋 Say Hi
-        </button>
-        <button
-          type="button"
-          className={`speech-bubble__btn${expression === 'angry' ? ' is-active' : ''}`}
-          onClick={() => onSelectExpression('angry')}
-        >
-          😤 Angry
-        </button>
-        <button
-          type="button"
-          className={`speech-bubble__btn${expression === 'crying' ? ' is-active' : ''}`}
-          onClick={() => onSelectExpression('crying')}
-        >
-          😭 Cry
-        </button>
-        <button
-          type="button"
-          className={`speech-bubble__btn${expression === 'funny' ? ' is-active' : ''}`}
-          onClick={() => onSelectExpression('funny')}
-        >
-          😵‍💫 Dizzy
-        </button>
-      </div>
-      <div className="speech-bubble__tail" aria-hidden="true" />
+    <div className="speech-bubble" role="note">
+      <span className="speech-bubble__text">Hello!</span>
+      <span className="speech-bubble__wave" aria-hidden="true">👋</span>
+      <span className="speech-bubble__tail" aria-hidden="true" />
     </div>
   );
 }
+
+/*
+ * Overlay coordinates are percentages of the (square) portrait image:
+ * eyes ≈ (42, 41) and (60.5, 41), cheeks ≈ y 50, ears ≈ (25, 44) / (75, 44).
+ * Animated parts are wrapped so CSS transforms never override SVG transform attributes.
+ */
+const TEAR_PATH = 'M0,-2.4 C1.3,-0.6 1.9,0.5 1.9,1.2 A1.9,1.9 0 1 1 -1.9,1.2 C-1.9,0.5 -1.3,-0.6 0,-2.4 Z';
+const SPARKLE_PATH = 'M0,-3 L0.75,-0.75 L3,0 L0.75,0.75 L0,3 L-0.75,0.75 L-3,0 L-0.75,-0.75 Z';
 
 function FaceExpressionOverlay({ expression }: { expression: ExpressionType }) {
   if (expression === 'idle') return null;
@@ -137,163 +92,122 @@ function FaceExpressionOverlay({ expression }: { expression: ExpressionType }) {
     <div className={`expression-overlay expression-overlay--${expression}`} aria-hidden="true">
       <svg className="expression-overlay__svg" viewBox="0 0 100 100" preserveAspectRatio="none">
         <defs>
-          <filter id="glow-red" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="1.5" result="blur" />
-            <feComposite in="SourceGraphic" in2="blur" operator="over" />
-          </filter>
-          <filter id="glow-blue" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="2" result="blur" />
-            <feComposite in="SourceGraphic" in2="blur" operator="over" />
-          </filter>
-          <filter id="glow-gold" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="2" result="blur" />
-            <feComposite in="SourceGraphic" in2="blur" operator="over" />
-          </filter>
+          <radialGradient id="rp-blush">
+            <stop offset="0" stopColor="#ff6b9a" stopOpacity="0.75" />
+            <stop offset="1" stopColor="#ff6b9a" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="rp-flush">
+            <stop offset="0" stopColor="#ff2a2a" stopOpacity="0.55" />
+            <stop offset="0.6" stopColor="#ff2a2a" stopOpacity="0.25" />
+            <stop offset="1" stopColor="#ff2a2a" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="rp-tear" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#e0f6ff" />
+            <stop offset="1" stopColor="#38bdf8" />
+          </linearGradient>
+          <linearGradient id="rp-stream" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#bae6fd" stopOpacity="0.9" />
+            <stop offset="1" stopColor="#38bdf8" stopOpacity="0.15" />
+          </linearGradient>
+          <radialGradient id="rp-pool">
+            <stop offset="0" stopColor="#bae6fd" stopOpacity="0.95" />
+            <stop offset="1" stopColor="#38bdf8" stopOpacity="0.1" />
+          </radialGradient>
         </defs>
 
-        {/* ---------- ANGRY EXPRESSION ---------- */}
+        {/* ---------- HAPPY ---------- */}
+        {expression === 'happy' && (
+          <g className="happy-group">
+            <ellipse className="blush" cx="36.5" cy="50.5" rx="5" ry="2.6" fill="url(#rp-blush)" />
+            <ellipse className="blush" cx="65.5" cy="50.5" rx="5" ry="2.6" fill="url(#rp-blush)" />
+            {[
+              { x: 20, y: 22, s: 1.3, d: 0, c: '#d9ff7a' },
+              { x: 80, y: 18, s: 1, d: 0.12, c: '#ffffff' },
+              { x: 84, y: 40, s: 0.8, d: 0.24, c: '#d9ff7a' },
+              { x: 15, y: 46, s: 0.9, d: 0.32, c: '#ffffff' },
+              { x: 50, y: 6, s: 1.1, d: 0.18, c: '#d9ff7a' },
+            ].map((p) => (
+              <g key={`${p.x}-${p.y}`} transform={`translate(${p.x} ${p.y}) scale(${p.s})`}>
+                <path className="sparkle" d={SPARKLE_PATH} fill={p.c} style={{ animationDelay: `${p.d}s` }} />
+              </g>
+            ))}
+            {[{ x: 26, d: 0.1 }, { x: 74, d: 0.45 }].map((h) => (
+              <g key={h.x} transform={`translate(${h.x} 34)`}>
+                <text className="float-heart" fontSize="6" textAnchor="middle" style={{ animationDelay: `${h.d}s` }}>💚</text>
+              </g>
+            ))}
+          </g>
+        )}
+
+        {/* ---------- ANGRY ---------- */}
         {expression === 'angry' && (
           <g className="angry-group">
-            {/* Angry Eyebrows over glasses */}
-            <path d="M 32 31 L 48 35 L 47 32 L 32 29 Z" fill="#181818" stroke="#EF4444" strokeWidth="0.8" />
-            <path d="M 68 31 L 52 35 L 53 32 L 68 29 Z" fill="#181818" stroke="#EF4444" strokeWidth="0.8" />
-
-            {/* Steam puffs from ears */}
-            <g className="steam-puff steam-puff--left">
-              <circle cx="15" cy="33" r="3.5" fill="rgba(255,255,255,0.75)" />
-              <circle cx="11" cy="30" r="2.5" fill="rgba(255,255,255,0.55)" />
-              <circle cx="8" cy="27" r="1.8" fill="rgba(255,255,255,0.35)" />
+            <ellipse className="flush" cx="51" cy="42" rx="22" ry="19" fill="url(#rp-flush)" />
+            <g className="angry-brows">
+              <path d="M33 30.2 Q40 31 46.5 35.2 L46 36.6 Q39.5 33.6 33 32.6 Z" fill="#1a1412" />
+              <path d="M68 30.2 Q61 31 54.5 35.2 L55 36.6 Q61.5 33.6 68 32.6 Z" fill="#1a1412" />
             </g>
-            <g className="steam-puff steam-puff--right">
-              <circle cx="85" cy="33" r="3.5" fill="rgba(255,255,255,0.75)" />
-              <circle cx="89" cy="30" r="2.5" fill="rgba(255,255,255,0.55)" />
-              <circle cx="92" cy="27" r="1.8" fill="rgba(255,255,255,0.35)" />
+            <g transform="translate(70 22)">
+              <g className="anger-mark">
+                <path d="M-3.6 -1.2 Q-1.2 -1.2 -1.2 -3.6 M1.2 -3.6 Q1.2 -1.2 3.6 -1.2 M3.6 1.2 Q1.2 1.2 1.2 3.6 M-1.2 3.6 Q-1.2 1.2 -3.6 1.2"
+                  fill="none" stroke="#ef4444" strokeWidth="1.3" strokeLinecap="round" />
+              </g>
             </g>
-
-            {/* Anger Mark (💢) near top-right forehead */}
-            <g className="anger-mark" transform="translate(68, 17)">
-              <path
-                d="M -5 -1.5 Q -1.5 -1.5 -1.5 -5 Q -1.5 -1.5 2 -1.5 Q 2 -5 2 -1.5 Q 5.5 -1.5 2 -1.5 Q 2 -1.5 2 2 Q 5.5 2 2 2 Q 2 2 2 5.5 Q 2 2 -1.5 2 Q -1.5 5.5 -1.5 2 Q -5.5 2 -1.5 2 Q -1.5 2 -1.5 -1.5 Z"
-                fill="#EF4444"
-                stroke="#7F1D1D"
-                strokeWidth="0.8"
-                filter="url(#glow-red)"
-              />
-              <path
-                d="M -3 -1 Q -1 -1 -1 -3 Q -1 -1 1 -1 Q 1 -3 1 -1 Q 3 -1 1 -1 Q 1 -1 1 1 Q 3 1 1 1 Q 1 1 1 3 Q 1 1 -1 1 Q -1 3 -1 1 Q -3 1 -1 1 Q -1 1 -1 -1 Z"
-                fill="#FCA5A5"
-              />
-            </g>
+            {[{ x: 24, dir: -1 }, { x: 76, dir: 1 }].map((ear) => (
+              <g key={ear.x} transform={`translate(${ear.x} 42)`}>
+                {[0, 0.35, 0.7].map((delay) => (
+                  <circle
+                    key={delay}
+                    className={`steam steam--${ear.dir < 0 ? 'left' : 'right'}`}
+                    r="2.2"
+                    fill="rgba(255,255,255,0.85)"
+                    style={{ animationDelay: `${delay}s` }}
+                  />
+                ))}
+              </g>
+            ))}
           </g>
         )}
 
-        {/* ---------- CRYING EXPRESSION ---------- */}
+        {/* ---------- CRYING ---------- */}
         {expression === 'crying' && (
           <g className="crying-group">
-            {/* Teary eyes highlight */}
-            <ellipse cx="41" cy="37" rx="4.5" ry="3" fill="#38BDF8" opacity="0.6" filter="url(#glow-blue)" />
-            <ellipse cx="59" cy="37" rx="4.5" ry="3" fill="#38BDF8" opacity="0.6" filter="url(#glow-blue)" />
-
-            {/* Tear Streams */}
-            <path
-              className="tear-stream tear-stream--left"
-              d="M 41 39 C 40 46, 39 56, 40 68"
-              fill="none"
-              stroke="#0EA5E9"
-              strokeWidth="2"
-              strokeDasharray="3 2"
-              strokeLinecap="round"
-            />
-            <path
-              className="tear-stream tear-stream--right"
-              d="M 59 39 C 60 46, 61 56, 60 68"
-              fill="none"
-              stroke="#0EA5E9"
-              strokeWidth="2"
-              strokeDasharray="3 2"
-              strokeLinecap="round"
-            />
-
-            {/* Dropping teardrops */}
-            <circle className="teardrop teardrop--left" cx="40" cy="50" r="2.5" fill="#38BDF8" filter="url(#glow-blue)" />
-            <circle className="teardrop teardrop--right" cx="60" cy="55" r="2.5" fill="#38BDF8" filter="url(#glow-blue)" />
-
-            {/* Tear splash ripple at chin */}
-            <ellipse className="tear-splash" cx="40" cy="69" rx="3" ry="1" fill="none" stroke="#7DD3FC" strokeWidth="0.8" />
-            <ellipse className="tear-splash" cx="60" cy="69" rx="3" ry="1" fill="none" stroke="#7DD3FC" strokeWidth="0.8" />
+            {[{ x: 42, side: 'left', lean: -1.5 }, { x: 60.5, side: 'right', lean: 1.5 }].map((eye, eyeIndex) => (
+              <g key={eye.side}>
+                <ellipse className="tear-pool" cx={eye.x} cy="44.6" rx="4.6" ry="1.5" fill="url(#rp-pool)" />
+                <path
+                  className="tear-stream"
+                  d={`M${eye.x} 46 C ${eye.x + eye.lean} 50, ${eye.x + eye.lean * 1.4} 54, ${eye.x + eye.lean} 58`}
+                  fill="none"
+                  stroke="url(#rp-stream)"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  pathLength={1}
+                />
+                {[0, 0.4, 0.8].map((delay) => (
+                  <g key={delay} transform={`translate(${eye.x + eye.lean} 47) scale(0.8)`}>
+                    <path
+                      className="teardrop"
+                      d={TEAR_PATH}
+                      fill="url(#rp-tear)"
+                      stroke="rgba(255,255,255,0.6)"
+                      strokeWidth="0.3"
+                      style={{ animationDelay: `${delay + eyeIndex * 0.2}s` }}
+                    />
+                  </g>
+                ))}
+              </g>
+            ))}
+            <path className="sad-mouth" d="M46.5 53.5 Q51 50.5 55.5 53.5" fill="none" stroke="#7a3b2a" strokeWidth="1" strokeLinecap="round" />
           </g>
         )}
 
-        {/* ---------- FUNNY / DIZZY EXPRESSION ---------- */}
-        {expression === 'funny' && (
-          <g className="funny-group">
-            {/* Orbiting Stars */}
-            <g className="orbit-container">
-              <ellipse cx="50" cy="14" rx="22" ry="6" fill="none" stroke="rgba(250,204,21,0.35)" strokeDasharray="2 2" />
-              <g className="star-orbit star-orbit--1">
-                <polygon
-                  points="50,9 51.5,12 55,12 52,14 53,17.5 50,15.5 47,17.5 48,14 45,12 48.5,12"
-                  fill="#FACC15"
-                  filter="url(#glow-gold)"
-                />
-              </g>
-              <g className="star-orbit star-orbit--2">
-                <polygon
-                  points="50,9 51.5,12 55,12 52,14 53,17.5 50,15.5 47,17.5 48,14 45,12 48.5,12"
-                  fill="#F59E0B"
-                  filter="url(#glow-gold)"
-                  transform="scale(0.85)"
-                />
-              </g>
-              <g className="star-orbit star-orbit--3">
-                <polygon
-                  points="50,9 51.5,12 55,12 52,14 53,17.5 50,15.5 47,17.5 48,14 45,12 48.5,12"
-                  fill="#A3E635"
-                  filter="url(#glow-gold)"
-                  transform="scale(0.7)"
-                />
-              </g>
-            </g>
-
-            {/* Spiral Dizzy Eyes */}
-            <g className="spiral-eye spiral-eye--left" transform="translate(41, 37)">
-              <path
-                d="M 0 0 m -3.5 0 a 3.5 3.5 0 1 0 7 0 a 2.5 2.5 0 1 0 -5 0 a 1.5 1.5 0 1 0 3 0"
-                fill="none"
-                stroke="#FACC15"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-              />
-            </g>
-            <g className="spiral-eye spiral-eye--right" transform="translate(59, 37)">
-              <path
-                d="M 0 0 m -3.5 0 a 3.5 3.5 0 1 0 7 0 a 2.5 2.5 0 1 0 -5 0 a 1.5 1.5 0 1 0 3 0"
-                fill="none"
-                stroke="#FACC15"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-              />
-            </g>
-
-            {/* Tongue out */}
-            <path d="M 48 50 Q 50 55 52 50 Q 52 54 50 56 Q 48 54 48 50 Z" fill="#F43F5E" stroke="#881337" strokeWidth="0.5" />
-          </g>
-        )}
-
-        {/* ---------- STRETCHING EXPRESSION ---------- */}
+        {/* ---------- STRETCHING (while dragging) ---------- */}
         {expression === 'stretching' && (
           <g className="stretching-group">
-            {/* Shocked wide eye highlights */}
-            <circle cx="41" cy="37" r="4.5" fill="none" stroke="#FBBF24" strokeWidth="1.2" filter="url(#glow-gold)" />
-            <circle cx="59" cy="37" r="4.5" fill="none" stroke="#FBBF24" strokeWidth="1.2" filter="url(#glow-gold)" />
-
-            {/* Strain sweat drop */}
-            <g className="sweat-drop" transform="translate(73, 25)">
-              <path d="M 0 -3 C 2 -1, 3 1, 0 3 C -3 1, -2 -1, 0 -3 Z" fill="#60A5FA" opacity="0.9" filter="url(#glow-blue)" />
+            <g transform="translate(70 27)">
+              <path className="sweat-drop" d={TEAR_PATH} fill="url(#rp-tear)" />
             </g>
-
-            {/* Tension strain marks */}
-            <path d="M 25 25 L 30 28 M 23 30 L 28 32 M 75 25 L 70 28 M 77 30 L 72 32" stroke="#F59E0B" strokeWidth="1" strokeLinecap="round" />
           </g>
         )}
       </svg>
@@ -1008,6 +922,7 @@ export default function RubberPortrait({
     startY: number;
     startedAt: number;
     moved: boolean;
+    maxDistance: number;
   } | null>(null);
   const warningRef = useRef(false);
   const [webglReady, setWebglReady] = useState(false);
@@ -1016,7 +931,9 @@ export default function RubberPortrait({
   const activeExpression = propExpression ?? internalExpression;
 
   const timerRef = useRef<number | null>(null);
-  const releaseIndexRef = useRef(0);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  // Bumped on every reaction so CSS animations restart even if the same mood repeats.
+  const [reactionKey, setReactionKey] = useState(0);
 
   const handleExpressionChange = (next: ExpressionType) => {
     if (timerRef.current) {
@@ -1026,15 +943,29 @@ export default function RubberPortrait({
 
     setInternalExpression(next);
     onExpressionChange?.(next);
+    if (next !== 'stretching') {
+      setReactionKey((key) => key + 1);
+      // Restart the body animation (bounce / shake / sob) even when the same mood repeats.
+      const body = bodyRef.current;
+      if (body) {
+        body.style.animation = 'none';
+        void body.offsetWidth;
+        body.style.animation = '';
+      }
+    }
 
     if (next !== 'idle' && next !== 'stretching') {
       timerRef.current = window.setTimeout(() => {
         setInternalExpression('idle');
         onExpressionChange?.('idle');
         timerRef.current = null;
-      }, 4500);
+      }, REACTION_DURATION_MS);
     }
   };
+
+  useEffect(() => () => {
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+  }, []);
 
   const warnFallback = (reason: unknown) => {
     if (!import.meta.env.DEV || warningRef.current) return;
@@ -1152,6 +1083,7 @@ export default function RubberPortrait({
       const dy = event.clientY - drag.startY;
       const dist = Math.hypot(dx, dy);
       if (!drag.moved && dist > 5) drag.moved = true;
+      drag.maxDistance = Math.max(drag.maxDistance, dist);
 
       const image = imageRef.current;
       const engine = engineRef.current;
@@ -1189,6 +1121,7 @@ export default function RubberPortrait({
       startY: event.clientY,
       startedAt: performance.now(),
       moved: false,
+      maxDistance: 0,
     };
     engine.beginDrag(point.u, point.v);
     event.currentTarget.dataset.dragging = 'true';
@@ -1210,20 +1143,23 @@ export default function RubberPortrait({
 
     const engine = engineRef.current;
     const duration = performance.now() - drag.startedAt;
+    const width = event.currentTarget.getBoundingClientRect().width || 1;
+    const stretch = drag.maxDistance / width;
+
     if (allowClickPulse && !drag.moved && duration < 280) {
       const image = imageRef.current;
       const point = image ? getTexturePoint(event.clientX, event.clientY, event.currentTarget, image) : null;
       if (point) engine?.clickPulse(point.u, point.v);
       else engine?.releaseDrag();
-
-      handleExpressionChange('idle');
+      handleExpressionChange('happy');
     } else {
       engine?.releaseDrag();
-
-      const releases: ExpressionType[] = ['angry', 'crying', 'funny'];
-      const nextExpr = releases[releaseIndexRef.current % releases.length];
-      releaseIndexRef.current += 1;
-      handleExpressionChange(nextExpr);
+      const mood: ExpressionType = stretch >= CRY_STRETCH
+        ? 'crying'
+        : stretch >= ANGRY_STRETCH
+          ? 'angry'
+          : 'happy';
+      handleExpressionChange(mood);
     }
 
     dragRef.current = null;
@@ -1241,35 +1177,35 @@ export default function RubberPortrait({
 
   return (
     <>
-      <SpeechBubble
-        expression={activeExpression}
-        onSelectExpression={handleExpressionChange}
-      />
+      <SpeechBubble />
       <div
         ref={rootRef}
         className={`${rootClassName}${webglReady ? ' is-webgl-ready' : ''}`}
         data-can-grab="false"
+        data-mood={activeExpression}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={(event) => finishPointer(event, true)}
         onPointerCancel={(event) => finishPointer(event, false)}
         onPointerLeave={onPointerLeave}
       >
-        <img
-          ref={imageRef}
-          className="rubber-portrait__image"
-          src={src}
-          alt={alt}
-          draggable={false}
-          decoding="async"
-          onError={() => warnFallback(new Error('Portrait image failed to load'))}
-        />
-        <canvas
-          ref={canvasRef}
-          className="rubber-portrait__canvas"
-          aria-hidden="true"
-        />
-        <FaceExpressionOverlay expression={activeExpression} />
+        <div className="rubber-portrait__body" ref={bodyRef}>
+          <img
+            ref={imageRef}
+            className="rubber-portrait__image"
+            src={src}
+            alt={alt}
+            draggable={false}
+            decoding="async"
+            onError={() => warnFallback(new Error('Portrait image failed to load'))}
+          />
+          <canvas
+            ref={canvasRef}
+            className="rubber-portrait__canvas"
+            aria-hidden="true"
+          />
+          <FaceExpressionOverlay key={`fx-${reactionKey}`} expression={activeExpression} />
+        </div>
       </div>
     </>
   );
