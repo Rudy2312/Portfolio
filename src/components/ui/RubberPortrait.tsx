@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import './RubberPortrait.css';
 
+export type ExpressionType = 'idle' | 'stretching' | 'angry' | 'crying' | 'funny';
+
 type RubberPortraitProps = {
   src: string;
   alt: string;
   className?: string;
+  expression?: ExpressionType;
+  onExpressionChange?: (expr: ExpressionType) => void;
 };
 
 type Mesh = {
@@ -51,6 +55,251 @@ const DESKTOP_CLICK_IMPULSE = 0.026;
 const MOBILE_BRUSH_RADIUS = 0.22;
 const MOBILE_MAX_PULL = 0.18;
 const MOBILE_CLICK_IMPULSE = 0.02;
+
+export const SPEECH_MESSAGES: Record<ExpressionType, { text: string; badge: string }> = {
+  idle: {
+    text: "Hello! 👋 I'm Rudraksh! Try dragging or stretching my avatar!",
+    badge: "SAYING HELLO",
+  },
+  stretching: {
+    text: "Wooooah!! 😱 You're stretching me like rubber! Don't pull too hard!!",
+    badge: "STRETCHING",
+  },
+  angry: {
+    text: "Hey!! That hurt! 😤💢 My face isn't bubblegum! Don't stretch me again!",
+    badge: "ANGRY MODE",
+  },
+  crying: {
+    text: "Waaaaah!! 😭💦 Why would you stretch me so hard?! I need a break...",
+    badge: "CRYING TEARS",
+  },
+  funny: {
+    text: "Whoaaa, everything is spinning!! 😵‍💫⭐ Look at all the cartoon stars!",
+    badge: "DIZZY & FUNNY",
+  },
+};
+
+function SpeechBubble({
+  expression,
+  onSelectExpression,
+}: {
+  expression: ExpressionType;
+  onSelectExpression: (expr: ExpressionType) => void;
+}) {
+  const currentMsg = SPEECH_MESSAGES[expression] || SPEECH_MESSAGES.idle;
+
+  return (
+    <div className={`speech-bubble speech-bubble--${expression}`}>
+      <div className="speech-bubble__header">
+        <span className="speech-bubble__name">RUDRAKSH</span>
+        <span className="speech-bubble__badge mono">{currentMsg.badge}</span>
+      </div>
+      <p className="speech-bubble__text">{currentMsg.text}</p>
+      <div className="speech-bubble__actions">
+        <button
+          type="button"
+          className={`speech-bubble__btn${expression === 'idle' ? ' is-active' : ''}`}
+          onClick={() => onSelectExpression('idle')}
+        >
+          👋 Say Hi
+        </button>
+        <button
+          type="button"
+          className={`speech-bubble__btn${expression === 'angry' ? ' is-active' : ''}`}
+          onClick={() => onSelectExpression('angry')}
+        >
+          😤 Angry
+        </button>
+        <button
+          type="button"
+          className={`speech-bubble__btn${expression === 'crying' ? ' is-active' : ''}`}
+          onClick={() => onSelectExpression('crying')}
+        >
+          😭 Cry
+        </button>
+        <button
+          type="button"
+          className={`speech-bubble__btn${expression === 'funny' ? ' is-active' : ''}`}
+          onClick={() => onSelectExpression('funny')}
+        >
+          😵‍💫 Dizzy
+        </button>
+      </div>
+      <div className="speech-bubble__tail" aria-hidden="true" />
+    </div>
+  );
+}
+
+function FaceExpressionOverlay({ expression }: { expression: ExpressionType }) {
+  if (expression === 'idle') return null;
+
+  return (
+    <div className={`expression-overlay expression-overlay--${expression}`} aria-hidden="true">
+      <svg className="expression-overlay__svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <defs>
+          <filter id="glow-red" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="1.5" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+          <filter id="glow-blue" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+          <filter id="glow-gold" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+        </defs>
+
+        {/* ---------- ANGRY EXPRESSION ---------- */}
+        {expression === 'angry' && (
+          <g className="angry-group">
+            {/* Angry Eyebrows over glasses */}
+            <path d="M 32 31 L 48 35 L 47 32 L 32 29 Z" fill="#181818" stroke="#EF4444" strokeWidth="0.8" />
+            <path d="M 68 31 L 52 35 L 53 32 L 68 29 Z" fill="#181818" stroke="#EF4444" strokeWidth="0.8" />
+
+            {/* Steam puffs from ears */}
+            <g className="steam-puff steam-puff--left">
+              <circle cx="15" cy="33" r="3.5" fill="rgba(255,255,255,0.75)" />
+              <circle cx="11" cy="30" r="2.5" fill="rgba(255,255,255,0.55)" />
+              <circle cx="8" cy="27" r="1.8" fill="rgba(255,255,255,0.35)" />
+            </g>
+            <g className="steam-puff steam-puff--right">
+              <circle cx="85" cy="33" r="3.5" fill="rgba(255,255,255,0.75)" />
+              <circle cx="89" cy="30" r="2.5" fill="rgba(255,255,255,0.55)" />
+              <circle cx="92" cy="27" r="1.8" fill="rgba(255,255,255,0.35)" />
+            </g>
+
+            {/* Anger Mark (💢) near top-right forehead */}
+            <g className="anger-mark" transform="translate(68, 17)">
+              <path
+                d="M -5 -1.5 Q -1.5 -1.5 -1.5 -5 Q -1.5 -1.5 2 -1.5 Q 2 -5 2 -1.5 Q 5.5 -1.5 2 -1.5 Q 2 -1.5 2 2 Q 5.5 2 2 2 Q 2 2 2 5.5 Q 2 2 -1.5 2 Q -1.5 5.5 -1.5 2 Q -5.5 2 -1.5 2 Q -1.5 2 -1.5 -1.5 Z"
+                fill="#EF4444"
+                stroke="#7F1D1D"
+                strokeWidth="0.8"
+                filter="url(#glow-red)"
+              />
+              <path
+                d="M -3 -1 Q -1 -1 -1 -3 Q -1 -1 1 -1 Q 1 -3 1 -1 Q 3 -1 1 -1 Q 1 -1 1 1 Q 3 1 1 1 Q 1 1 1 3 Q 1 1 -1 1 Q -1 3 -1 1 Q -3 1 -1 1 Q -1 1 -1 -1 Z"
+                fill="#FCA5A5"
+              />
+            </g>
+          </g>
+        )}
+
+        {/* ---------- CRYING EXPRESSION ---------- */}
+        {expression === 'crying' && (
+          <g className="crying-group">
+            {/* Teary eyes highlight */}
+            <ellipse cx="41" cy="37" rx="4.5" ry="3" fill="#38BDF8" opacity="0.6" filter="url(#glow-blue)" />
+            <ellipse cx="59" cy="37" rx="4.5" ry="3" fill="#38BDF8" opacity="0.6" filter="url(#glow-blue)" />
+
+            {/* Tear Streams */}
+            <path
+              className="tear-stream tear-stream--left"
+              d="M 41 39 C 40 46, 39 56, 40 68"
+              fill="none"
+              stroke="#0EA5E9"
+              strokeWidth="2"
+              strokeDasharray="3 2"
+              strokeLinecap="round"
+            />
+            <path
+              className="tear-stream tear-stream--right"
+              d="M 59 39 C 60 46, 61 56, 60 68"
+              fill="none"
+              stroke="#0EA5E9"
+              strokeWidth="2"
+              strokeDasharray="3 2"
+              strokeLinecap="round"
+            />
+
+            {/* Dropping teardrops */}
+            <circle className="teardrop teardrop--left" cx="40" cy="50" r="2.5" fill="#38BDF8" filter="url(#glow-blue)" />
+            <circle className="teardrop teardrop--right" cx="60" cy="55" r="2.5" fill="#38BDF8" filter="url(#glow-blue)" />
+
+            {/* Tear splash ripple at chin */}
+            <ellipse className="tear-splash" cx="40" cy="69" rx="3" ry="1" fill="none" stroke="#7DD3FC" strokeWidth="0.8" />
+            <ellipse className="tear-splash" cx="60" cy="69" rx="3" ry="1" fill="none" stroke="#7DD3FC" strokeWidth="0.8" />
+          </g>
+        )}
+
+        {/* ---------- FUNNY / DIZZY EXPRESSION ---------- */}
+        {expression === 'funny' && (
+          <g className="funny-group">
+            {/* Orbiting Stars */}
+            <g className="orbit-container">
+              <ellipse cx="50" cy="14" rx="22" ry="6" fill="none" stroke="rgba(250,204,21,0.35)" strokeDasharray="2 2" />
+              <g className="star-orbit star-orbit--1">
+                <polygon
+                  points="50,9 51.5,12 55,12 52,14 53,17.5 50,15.5 47,17.5 48,14 45,12 48.5,12"
+                  fill="#FACC15"
+                  filter="url(#glow-gold)"
+                />
+              </g>
+              <g className="star-orbit star-orbit--2">
+                <polygon
+                  points="50,9 51.5,12 55,12 52,14 53,17.5 50,15.5 47,17.5 48,14 45,12 48.5,12"
+                  fill="#F59E0B"
+                  filter="url(#glow-gold)"
+                  transform="scale(0.85)"
+                />
+              </g>
+              <g className="star-orbit star-orbit--3">
+                <polygon
+                  points="50,9 51.5,12 55,12 52,14 53,17.5 50,15.5 47,17.5 48,14 45,12 48.5,12"
+                  fill="#A3E635"
+                  filter="url(#glow-gold)"
+                  transform="scale(0.7)"
+                />
+              </g>
+            </g>
+
+            {/* Spiral Dizzy Eyes */}
+            <g className="spiral-eye spiral-eye--left" transform="translate(41, 37)">
+              <path
+                d="M 0 0 m -3.5 0 a 3.5 3.5 0 1 0 7 0 a 2.5 2.5 0 1 0 -5 0 a 1.5 1.5 0 1 0 3 0"
+                fill="none"
+                stroke="#FACC15"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+              />
+            </g>
+            <g className="spiral-eye spiral-eye--right" transform="translate(59, 37)">
+              <path
+                d="M 0 0 m -3.5 0 a 3.5 3.5 0 1 0 7 0 a 2.5 2.5 0 1 0 -5 0 a 1.5 1.5 0 1 0 3 0"
+                fill="none"
+                stroke="#FACC15"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+              />
+            </g>
+
+            {/* Tongue out */}
+            <path d="M 48 50 Q 50 55 52 50 Q 52 54 50 56 Q 48 54 48 50 Z" fill="#F43F5E" stroke="#881337" strokeWidth="0.5" />
+          </g>
+        )}
+
+        {/* ---------- STRETCHING EXPRESSION ---------- */}
+        {expression === 'stretching' && (
+          <g className="stretching-group">
+            {/* Shocked wide eye highlights */}
+            <circle cx="41" cy="37" r="4.5" fill="none" stroke="#FBBF24" strokeWidth="1.2" filter="url(#glow-gold)" />
+            <circle cx="59" cy="37" r="4.5" fill="none" stroke="#FBBF24" strokeWidth="1.2" filter="url(#glow-gold)" />
+
+            {/* Strain sweat drop */}
+            <g className="sweat-drop" transform="translate(73, 25)">
+              <path d="M 0 -3 C 2 -1, 3 1, 0 3 C -3 1, -2 -1, 0 -3 Z" fill="#60A5FA" opacity="0.9" filter="url(#glow-blue)" />
+            </g>
+
+            {/* Tension strain marks */}
+            <path d="M 25 25 L 30 28 M 23 30 L 28 32 M 75 25 L 70 28 M 77 30 L 72 32" stroke="#F59E0B" strokeWidth="1" strokeLinecap="round" />
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+}
 
 const smoothstep = (edge0: number, edge1: number, value: number) => {
   const amount = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
@@ -746,6 +995,8 @@ export default function RubberPortrait({
   src,
   alt,
   className = '',
+  expression: propExpression,
+  onExpressionChange,
 }: RubberPortraitProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -760,6 +1011,30 @@ export default function RubberPortrait({
   } | null>(null);
   const warningRef = useRef(false);
   const [webglReady, setWebglReady] = useState(false);
+
+  const [internalExpression, setInternalExpression] = useState<ExpressionType>('idle');
+  const activeExpression = propExpression ?? internalExpression;
+
+  const timerRef = useRef<number | null>(null);
+  const releaseIndexRef = useRef(0);
+
+  const handleExpressionChange = (next: ExpressionType) => {
+    if (timerRef.current) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+
+    setInternalExpression(next);
+    onExpressionChange?.(next);
+
+    if (next !== 'idle' && next !== 'stretching') {
+      timerRef.current = window.setTimeout(() => {
+        setInternalExpression('idle');
+        onExpressionChange?.('idle');
+        timerRef.current = null;
+      }, 4500);
+    }
+  };
 
   const warnFallback = (reason: unknown) => {
     if (!import.meta.env.DEV || warningRef.current) return;
@@ -875,12 +1150,17 @@ export default function RubberPortrait({
     if (drag && drag.pointerId === event.pointerId) {
       const dx = event.clientX - drag.startX;
       const dy = event.clientY - drag.startY;
-      if (!drag.moved && Math.hypot(dx, dy) > 5) drag.moved = true;
+      const dist = Math.hypot(dx, dy);
+      if (!drag.moved && dist > 5) drag.moved = true;
 
       const image = imageRef.current;
       const engine = engineRef.current;
       const point = image ? getTexturePoint(event.clientX, event.clientY, root, image) : null;
       if (point && engine) engine.moveDrag(point.u, point.v);
+
+      if (dist > 10 && activeExpression !== 'stretching') {
+        handleExpressionChange('stretching');
+      }
       return;
     }
 
@@ -935,8 +1215,15 @@ export default function RubberPortrait({
       const point = image ? getTexturePoint(event.clientX, event.clientY, event.currentTarget, image) : null;
       if (point) engine?.clickPulse(point.u, point.v);
       else engine?.releaseDrag();
+
+      handleExpressionChange('idle');
     } else {
       engine?.releaseDrag();
+
+      const releases: ExpressionType[] = ['angry', 'crying', 'funny'];
+      const nextExpr = releases[releaseIndexRef.current % releases.length];
+      releaseIndexRef.current += 1;
+      handleExpressionChange(nextExpr);
     }
 
     dragRef.current = null;
@@ -953,30 +1240,37 @@ export default function RubberPortrait({
     .join(' ');
 
   return (
-    <div
-      ref={rootRef}
-      className={`${rootClassName}${webglReady ? ' is-webgl-ready' : ''}`}
-      data-can-grab="false"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={(event) => finishPointer(event, true)}
-      onPointerCancel={(event) => finishPointer(event, false)}
-      onPointerLeave={onPointerLeave}
-    >
-      <img
-        ref={imageRef}
-        className="rubber-portrait__image"
-        src={src}
-        alt={alt}
-        draggable={false}
-        decoding="async"
-        onError={() => warnFallback(new Error('Portrait image failed to load'))}
+    <>
+      <SpeechBubble
+        expression={activeExpression}
+        onSelectExpression={handleExpressionChange}
       />
-      <canvas
-        ref={canvasRef}
-        className="rubber-portrait__canvas"
-        aria-hidden="true"
-      />
-    </div>
+      <div
+        ref={rootRef}
+        className={`${rootClassName}${webglReady ? ' is-webgl-ready' : ''}`}
+        data-can-grab="false"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={(event) => finishPointer(event, true)}
+        onPointerCancel={(event) => finishPointer(event, false)}
+        onPointerLeave={onPointerLeave}
+      >
+        <img
+          ref={imageRef}
+          className="rubber-portrait__image"
+          src={src}
+          alt={alt}
+          draggable={false}
+          decoding="async"
+          onError={() => warnFallback(new Error('Portrait image failed to load'))}
+        />
+        <canvas
+          ref={canvasRef}
+          className="rubber-portrait__canvas"
+          aria-hidden="true"
+        />
+        <FaceExpressionOverlay expression={activeExpression} />
+      </div>
+    </>
   );
 }
