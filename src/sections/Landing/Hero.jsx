@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import GradientText from './GradientText.jsx';
-import TechText from './TechText.jsx';
 import './Hero.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -122,34 +121,6 @@ export default function Hero({ isReady = true }) {
         </div>
 
         <div className="hero-content">
-          <div className="hero-tech-wordmark" role="img" aria-label="Rudy">
-            <div className="hero-tech-canvas" aria-hidden="true">
-              {isReady && (
-                <TechText
-                  text="RUDY"
-                  fontWeight={800}
-                  fontSize={360}
-                  align="left"
-                  letterSpacing={-0.035}
-                  color={HERO_COLORS.heading}
-                  accentColor={HERO_COLORS.heading}
-                  reveal="letter"
-                  dashLength={4}
-                  dashGap={2}
-                  specks={15}
-                  intro="none"
-                  introDuration={2}
-                  clickKick
-                  draggable={false}
-                  selection={false}
-                  labels={false}
-                  sweep={false}
-                  guides={false}
-                />
-              )}
-            </div>
-          </div>
-
           <p className="hero-intro" aria-label={DESCRIPTION}>
             {DESCRIPTION_SEGMENTS.map((segment, segmentIndex) => {
               if (segment.gradient) {
