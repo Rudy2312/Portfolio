@@ -163,13 +163,23 @@ export default function App() {
       {loading && <Loader onDone={finishLoading} />}
       <div className="site-grain" aria-hidden="true" />
       <Navbar />
-      <main>
-        <Hero isReady={!loading} />
-        <About />
-        <ToolkitSection />
-        <WorkSection />
-        <Journey />
-      </main>
+      <FlowArt>
+        <FlowSection aria-label="Home">
+          <Hero isReady={!loading} />
+        </FlowSection>
+        <FlowSection aria-label="About">
+          <About />
+        </FlowSection>
+        <FlowSection aria-label="Toolkit">
+          <ToolkitSection />
+        </FlowSection>
+        <FlowSection aria-label="Work">
+          <WorkSection />
+        </FlowSection>
+        <FlowSection aria-label="Journey">
+          <Journey />
+        </FlowSection>
+      </FlowArt>
       <Contact />
     </>
   );
