@@ -6,19 +6,55 @@ import { ArrowUpRight, Asterisk } from 'lucide-react';
 import Loader from './sections/Loading/Loader.jsx';
 import Navbar from './sections/Navbar/Navbar.jsx';
 import Hero from './sections/Landing/Hero.jsx';
-import CustomCursor from './components/ui/CustomCursor.jsx';
 import SectionLabel from './components/ui/SectionLabel.jsx';
 import RubberPortrait from './components/ui/RubberPortrait.tsx';
+import FlowArt, { FlowSection } from './components/ui/StoryScroll.jsx';
 import ToolkitSection from './sections/Toolkit/ToolkitSection.jsx';
-import WorkSection, { GITHUB_PROFILE } from './sections/Work/WorkSection.jsx';
+import WorkSection from './sections/Work/WorkSection.jsx';
+import Contact from './sections/Contact/Contact.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const LOADER_SESSION_KEY = 'rudraksh-portfolio-loader-complete';
 
-const ABOUT_STRENGTHS = ['REACT', 'FRONT-END & UI', 'FASTAPI / PYTHON', 'AI & COMPUTER VISION', 'RAPID PROTOTYPING'];
+const EXPRESSION_TEXTS = {
+  idle: {
+    status: 'STATUS: FRIENDLY & CREATIVE ⚡',
+    lead: 'Hi, I’m Rudraksh, a Computer Science student who loves turning ideas into products people actually use.',
+    p1: 'From web experiences to AI experiments and engineering prototypes, I enjoy working out how things work, finding better ways to build them, and learning something new along the way.',
+    p2: 'I care about the details: how a product feels, how an interaction responds, and how technology can turn an idea into something real.',
+  },
+  stretching: {
+    status: 'STATUS: BEING STRETCHED TO THE LIMIT! 😱',
+    lead: "Woah there! You're pulling my avatar all over the screen! 😱",
+    p1: 'Hold on tightly or release to watch elasticity, rubber physics, and animated reactions spring into action!',
+    p2: 'Interactive WebGL mesh deformation at work — pulling vertices in real time!',
+  },
+  angry: {
+    status: 'STATUS: ANGRY CHIBI MODE ACTIVATED 😤💢',
+    lead: 'Okay, who gave you permission to stretch my face like bubblegum?! 😤',
+    p1: 'I was trying to present a clean, professional engineering portfolio here! Now look at me, steam is literally blowing out of my ears.',
+    p2: "Don't worry though — even when angry, I still care deeply about building great products with smooth interactions!",
+  },
+  crying: {
+    status: 'STATUS: DRAMATIC SNIFFLES & TEARS 😭💦',
+    lead: 'Waaaaah! Why would you stretch my avatar so hard?! 😭',
+    p1: 'I was just minding my own business building web experiences and AI prototypes, and now my face feels like stretched pizza dough...',
+    p2: 'I need a minute to dry my tears... but hey, at least the tear animation turned out pretty cool!',
+  },
+  funny: {
+    status: 'STATUS: DIZZY & CONFUSED 😵‍💫⭐',
+    lead: 'Whoooooops! My head is spinning in full 360 degrees! 😵‍💫',
+    p1: "The rubber physics calculations went wild and now I'm seeing cartoon stars orbiting around my head!",
+    p2: 'Interactive experiences are all about delight and playfulness — turning standard web pages into memorable moments.',
+  },
+};
 
 function About() {
+  const [expression, setExpression] = useState('idle');
+
+  const currentCopy = EXPRESSION_TEXTS[expression] || EXPRESSION_TEXTS.idle;
+
   return (
     <section className="about section-pad" id="about">
       <div className="section-shell">
@@ -29,24 +65,24 @@ function About() {
               src="/images/rudy-chibi-avatar.jpg"
               alt="Rudraksh, developer and creative technologist"
               className="about-rubber-portrait"
+              expression={expression}
+              onExpressionChange={setExpression}
             />
           </div>
           <div className="about__copy reveal">
-            <div className="about__eyebrow mono">
-              <span className="about__eyebrow-dot" />
-              CS STUDENT · DEVELOPER
+            <div className={`about__status-badge mood--${expression}`}>
+              <span className="about__status-dot" />
+              <span className="mono">{currentCopy.status}</span>
             </div>
-            <p className="about__lead">
-              Hi, I’m Rudraksh. I build <em>web products</em> and <em>AI tools</em> that people actually use.
+            <p className="about__lead keyframe-fade-in" key={`lead-${expression}`}>
+              {currentCopy.lead}
             </p>
-            <p>
-              I’m a Computer Science student who takes ideas from first sketch to working product: interactive
-              websites, AI-powered prototypes and hackathon builds. I’m at my best in front-end development,
-              crafting fast, polished interfaces where every interaction feels right.
+            <p className="keyframe-fade-in" key={`p1-${expression}`}>
+              {currentCopy.p1}
             </p>
-            <div className="about__strengths" aria-label="Core strengths">
-              {ABOUT_STRENGTHS.map((item) => <span key={item}>{item}</span>)}
-            </div>
+            <p className="keyframe-fade-in" key={`p2-${expression}`}>
+              {currentCopy.p2}
+            </p>
             <a className="text-link" href="#work">SEE WHAT I'VE BUILT <ArrowUpRight size={16} /></a>
           </div>
         </div>
@@ -69,35 +105,6 @@ function Journey() {
       <div className="timeline" id="achievements">{milestones.map(([year, title, detail], index) => <div className="timeline__item reveal" key={title}><span className="timeline__year mono">{year} / 0{index + 1}</span><div className="timeline__content"><h3>{title}</h3><p>{detail}</p></div><Asterisk size={18} /></div>)}</div>
       <div className="journey__quote reveal" id="certifications"><span className="mono">A PERSONAL RULE / 001</span><p>Stay curious.<br /><em>Build the thing.</em><br />Learn from it.</p></div>
     </section>
-  );
-}
-
-function GithubIcon({ size = 17 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-      <path d="M9 18c-4.51 2-5-2-7-2" />
-    </svg>
-  );
-}
-
-function LinkedinIcon({ size = 17 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-      <rect width="4" height="12" x="2" y="9" />
-      <circle cx="4" cy="4" r="2" />
-    </svg>
-  );
-}
-
-function Contact() {
-  return (
-    <footer className="contact section-shell" id="contact">
-      <SectionLabel number="04" right="THE NEXT CHAPTER STARTS HERE">HAVE SOMETHING IN MIND?</SectionLabel>
-      <div className="contact__main"><p className="mono">OPEN TO COLLABORATIONS / IDEAS / CONVERSATIONS</p><a href="mailto:YOUR_EMAIL@example.com" className="contact__title">LET'S<br /><span>TALK</span><i><ArrowUpRight size={64} strokeWidth={1.1} /></i></a></div>
-      <div className="contact__bottom"><div className="contact__socials"><a href={GITHUB_PROFILE} target="_blank" rel="noreferrer"><GithubIcon size={17} /> GITHUB <ArrowUpRight size={13} /></a><a href="https://www.linkedin.com/" target="_blank" rel="noreferrer"><LinkedinIcon size={17} /> LINKEDIN <ArrowUpRight size={13} /></a><a href="mailto:YOUR_EMAIL@example.com">EMAIL <ArrowUpRight size={13} /></a></div><div className="contact__credit mono"><span>DESIGNED & BUILT WITH CURIOSITY.</span><span>© RUDRAKSH 2026</span><a href="#home">BACK TO TOP ↑</a></div></div>
-    </footer>
   );
 }
 
@@ -154,7 +161,6 @@ export default function App() {
   return (
     <>
       {loading && <Loader onDone={finishLoading} />}
-      <CustomCursor />
       <div className="site-grain" aria-hidden="true" />
       <Navbar />
       <main>
@@ -165,7 +171,6 @@ export default function App() {
         <Journey />
       </main>
       <Contact />
-      <div className="fixed-note mono"><span>R / PORTFOLIO</span><span>SCROLL TO EXPLORE ↓</span></div>
     </>
   );
 }
