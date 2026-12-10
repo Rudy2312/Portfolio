@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { TOOLKIT_ACCENT } from './skillsData.js';
 
@@ -44,9 +44,27 @@ function WireframeCube({ reducedMotion }) {
 }
 
 export default function ToolkitWireframe({ reducedMotion }) {
+  const wrapRef = useRef(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || !('IntersectionObserver' in window)) {
+      setInView(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { rootMargin: '120px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="toolkit-wireframe" aria-hidden="true">
+    <div ref={wrapRef} className="toolkit-wireframe" aria-hidden="true">
       <Canvas
+        frameloop={inView && !reducedMotion ? 'always' : 'demand'}
         camera={{ position: [0, 0, 5.2], fov: 38 }}
         dpr={[1, 1.5]}
         gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}
