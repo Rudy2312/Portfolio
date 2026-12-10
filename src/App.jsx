@@ -6,55 +6,22 @@ import { ArrowUpRight, Asterisk } from 'lucide-react';
 import Loader from './sections/Loading/Loader.jsx';
 import Navbar from './sections/Navbar/Navbar.jsx';
 import Hero from './sections/Landing/Hero.jsx';
+import CustomCursor from './components/ui/CustomCursor.jsx';
 import SectionLabel from './components/ui/SectionLabel.jsx';
-import RubberPortrait from './components/ui/RubberPortrait.tsx';
-import FlowArt, { FlowSection } from './components/ui/StoryScroll.jsx';
+import RubberPortrait, { PORTRAIT_LINES } from './components/ui/RubberPortrait.tsx';
 import ToolkitSection from './sections/Toolkit/ToolkitSection.jsx';
 import WorkSection from './sections/Work/WorkSection.jsx';
 import Contact from './sections/Contact/Contact.jsx';
+import FooterSection from './components/FooterSection.tsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const LOADER_SESSION_KEY = 'rudraksh-portfolio-loader-complete';
 
-const EXPRESSION_TEXTS = {
-  idle: {
-    status: 'STATUS: FRIENDLY & CREATIVE ⚡',
-    lead: 'Hi, I’m Rudraksh, a Computer Science student who loves turning ideas into products people actually use.',
-    p1: 'From web experiences to AI experiments and engineering prototypes, I enjoy working out how things work, finding better ways to build them, and learning something new along the way.',
-    p2: 'I care about the details: how a product feels, how an interaction responds, and how technology can turn an idea into something real.',
-  },
-  stretching: {
-    status: 'STATUS: BEING STRETCHED TO THE LIMIT! 😱',
-    lead: "Woah there! You're pulling my avatar all over the screen! 😱",
-    p1: 'Hold on tightly or release to watch elasticity, rubber physics, and animated reactions spring into action!',
-    p2: 'Interactive WebGL mesh deformation at work — pulling vertices in real time!',
-  },
-  angry: {
-    status: 'STATUS: ANGRY CHIBI MODE ACTIVATED 😤💢',
-    lead: 'Okay, who gave you permission to stretch my face like bubblegum?! 😤',
-    p1: 'I was trying to present a clean, professional engineering portfolio here! Now look at me, steam is literally blowing out of my ears.',
-    p2: "Don't worry though — even when angry, I still care deeply about building great products with smooth interactions!",
-  },
-  crying: {
-    status: 'STATUS: DRAMATIC SNIFFLES & TEARS 😭💦',
-    lead: 'Waaaaah! Why would you stretch my avatar so hard?! 😭',
-    p1: 'I was just minding my own business building web experiences and AI prototypes, and now my face feels like stretched pizza dough...',
-    p2: 'I need a minute to dry my tears... but hey, at least the tear animation turned out pretty cool!',
-  },
-  funny: {
-    status: 'STATUS: DIZZY & CONFUSED 😵‍💫⭐',
-    lead: 'Whoooooops! My head is spinning in full 360 degrees! 😵‍💫',
-    p1: "The rubber physics calculations went wild and now I'm seeing cartoon stars orbiting around my head!",
-    p2: 'Interactive experiences are all about delight and playfulness — turning standard web pages into memorable moments.',
-  },
-};
+const ABOUT_STRENGTHS = ['REACT', 'FRONT-END & UI', 'FASTAPI / PYTHON', 'AI & COMPUTER VISION', 'RAPID PROTOTYPING'];
 
 function About() {
-  const [expression, setExpression] = useState('idle');
-
-  const currentCopy = EXPRESSION_TEXTS[expression] || EXPRESSION_TEXTS.idle;
-
+  const [punchLine, setPunchLine] = useState(PORTRAIT_LINES.neutral);
   return (
     <section className="about section-pad" id="about">
       <div className="section-shell">
@@ -65,24 +32,23 @@ function About() {
               src="/images/rudy-chibi-avatar.jpg"
               alt="Rudraksh, developer and creative technologist"
               className="about-rubber-portrait"
-              expression={expression}
-              onExpressionChange={setExpression}
+              onLineChange={setPunchLine}
             />
           </div>
           <div className="about__copy reveal">
-            <div className={`about__status-badge mood--${expression}`}>
-              <span className="about__status-dot" />
-              <span className="mono">{currentCopy.status}</span>
+            <div className="about__eyebrow mono">
+              <span className="about__eyebrow-dot" />
+              CS STUDENT · DEVELOPER
             </div>
-            <p className="about__lead keyframe-fade-in" key={`lead-${expression}`}>
-              {currentCopy.lead}
+            <p className="about__lead">
+              Hi, I’m Rudraksh. I build <em>web products</em> and <em>AI tools</em> that people actually use.
             </p>
-            <p className="keyframe-fade-in" key={`p1-${expression}`}>
-              {currentCopy.p1}
+            <p className="about__punch" aria-live="polite" aria-atomic="true">
+              <span className="about__punch-text" key={punchLine}>{punchLine}</span>
             </p>
-            <p className="keyframe-fade-in" key={`p2-${expression}`}>
-              {currentCopy.p2}
-            </p>
+            <div className="about__strengths" aria-label="Core strengths">
+              {ABOUT_STRENGTHS.map((item) => <span key={item}>{item}</span>)}
+            </div>
             <a className="text-link" href="#work">SEE WHAT I'VE BUILT <ArrowUpRight size={16} /></a>
           </div>
         </div>
@@ -161,26 +127,19 @@ export default function App() {
   return (
     <>
       {loading && <Loader onDone={finishLoading} />}
+      <CustomCursor />
       <div className="site-grain" aria-hidden="true" />
       <Navbar />
-      <FlowArt>
-        <FlowSection aria-label="Home">
-          <Hero isReady={!loading} />
-        </FlowSection>
-        <FlowSection aria-label="About">
-          <About />
-        </FlowSection>
-        <FlowSection aria-label="Toolkit">
-          <ToolkitSection />
-        </FlowSection>
-        <FlowSection aria-label="Work">
-          <WorkSection />
-        </FlowSection>
-        <FlowSection aria-label="Journey">
-          <Journey />
-        </FlowSection>
-      </FlowArt>
+      <main>
+        <Hero isReady={!loading} />
+        <About />
+        <ToolkitSection />
+        <WorkSection />
+        <Journey />
+      </main>
       <Contact />
+      <FooterSection />
+      <div className="fixed-note mono"><span>R / PORTFOLIO</span><span>SCROLL TO EXPLORE ↓</span></div>
     </>
   );
 }
