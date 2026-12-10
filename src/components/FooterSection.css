@@ -1,0 +1,61 @@
+.footer-section {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(36px, 5vw, 64px) clamp(12px, 3vw, 32px);
+  background: #05080f;
+}
+
+.footer-section__background,
+.footer-section__overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.footer-section__background {
+  z-index: -2;
+  background-image: url("/images/footer-galaxy.webp");
+  background-size: cover;
+  background-position: center 35%;
+}
+
+.footer-section__overlay {
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgba(5, 8, 15, 0.58) 0%,
+    rgba(5, 8, 15, 0.66) 48%,
+    rgba(5, 8, 15, 0.9) 100%
+  );
+}
+
+.footer-section__content {
+  position: relative;
+  z-index: 0;
+  width: min(1240px, 100%);
+  margin-inline: auto;
+  padding: 32px;
+}
+
+.footer-section .lgwf {
+  --glass-accent: #9CFF18;
+}
+
+.footer-section .g-wordmark-canvas {
+  height: clamp(145px, 20vw, 280px) !important;
+}
+
+.footer-section .g-wordmark-fallback {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .footer-section {
+    padding: 24px 12px;
+  }
+
+  .footer-section__content {
+    padding: 20px;
+  }
+}

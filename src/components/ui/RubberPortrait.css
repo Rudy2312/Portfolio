@@ -126,197 +126,60 @@
   40% { transform: rotate(10deg); }
 }
 
-/* ---------- Whole-avatar body language ---------- */
-.rubber-portrait[data-mood='happy'] .rubber-portrait__body {
-  animation: moodHappyBounce 0.9s cubic-bezier(0.28, 1.5, 0.5, 1) 0.12s both;
+/* ---------- HELLO bubble exit (unmounted by the component afterwards) ---------- */
+.speech-bubble-slot {
+  display: flex;
+  justify-content: center;
+  max-height: 140px;
 }
 
-.rubber-portrait[data-mood='angry'] .rubber-portrait__body {
-  animation: moodAngryShake 0.45s linear 0.1s 4;
-}
-
-.rubber-portrait[data-mood='crying'] .rubber-portrait__body {
-  animation: moodSob 0.75s ease-in-out 0.15s infinite;
-}
-
-@keyframes moodHappyBounce {
-  0% { transform: scale(1); }
-  25% { transform: scale(1.06, 0.93) translateY(2%); }
-  50% { transform: scale(0.97, 1.05) translateY(-3.5%); }
-  75% { transform: scale(1.015, 0.99) translateY(0.5%); }
-  100% { transform: none; }
-}
-
-@keyframes moodAngryShake {
-  0%, 100% { transform: translateX(0) rotate(0deg); }
-  20% { transform: translateX(-1.6%) rotate(-1.4deg); }
-  40% { transform: translateX(1.6%) rotate(1.4deg); }
-  60% { transform: translateX(-1%) rotate(-0.8deg); }
-  80% { transform: translateX(1%) rotate(0.8deg); }
-}
-
-@keyframes moodSob {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(0.8%) scale(1.008, 0.99); }
-}
-
-/* ---------- Face Expression Overlay ---------- */
-.expression-overlay {
-  position: absolute;
-  inset: 0;
+.speech-bubble-slot.is-leaving {
   pointer-events: none;
-  z-index: 15;
-  overflow: visible;
+  animation: helloSlotCollapse 250ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
-.expression-overlay__svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+.speech-bubble-slot.is-leaving .speech-bubble {
+  pointer-events: none;
+  animation: helloLeave 250ms ease-in forwards;
 }
 
-.expression-overlay__svg * {
-  transform-box: fill-box;
-  transform-origin: center;
+@keyframes helloLeave {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-8px); }
 }
 
-/* Happy */
-.happy-group .blush {
-  opacity: 0;
-  animation: fadeIn 0.35s ease-out 0.2s forwards;
+@keyframes helloSlotCollapse {
+  from { max-height: 140px; }
+  to { max-height: 0; }
 }
 
-.happy-group .sparkle {
-  opacity: 0;
-  animation: sparklePop 1.3s ease-out forwards;
+.speech-bubble-slot.is-leaving.is-reduced,
+.speech-bubble-slot.is-leaving.is-reduced .speech-bubble {
+  animation-duration: 100ms;
 }
 
-.happy-group .float-heart {
-  opacity: 0;
-  animation: heartFloat 1.8s ease-out forwards;
+.speech-bubble-slot.is-leaving.is-reduced .speech-bubble {
+  animation-name: helloFade;
 }
 
-@keyframes sparklePop {
-  0% { opacity: 0; transform: scale(0) rotate(0deg); }
-  30% { opacity: 1; transform: scale(1.3) rotate(45deg); }
-  70% { opacity: 1; transform: scale(0.9) rotate(80deg); }
-  100% { opacity: 0; transform: scale(0.4) rotate(120deg); }
+@keyframes helloFade {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
-@keyframes heartFloat {
-  0% { opacity: 0; transform: translateY(0) scale(0.5); }
-  20% { opacity: 1; transform: translateY(-2px) scale(1); }
-  100% { opacity: 0; transform: translateY(-16px) scale(0.9); }
+/* ---------- About punch line ---------- */
+.about__punch {
+  min-height: 3.4em;
 }
 
-/* Angry */
-.angry-group .flush {
-  opacity: 0;
-  mix-blend-mode: multiply;
-  animation: fadeIn 0.3s ease-out 0.1s forwards, flushPulse 1.2s ease-in-out 0.4s infinite;
+.about__punch-text {
+  display: inline-block;
+  animation: punchIn 220ms ease-out both;
 }
 
-.angry-group .angry-brows {
-  opacity: 0;
-  animation: browsDrop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) 0.15s forwards;
-}
-
-.angry-group .anger-mark {
-  opacity: 0;
-  animation: angerPop 0.35s cubic-bezier(0.3, 1.8, 0.5, 1) 0.2s forwards,
-    angerThrob 0.55s ease-in-out 0.55s infinite;
-}
-
-.angry-group .steam {
-  opacity: 0;
-  animation: steamRise 1.05s ease-out infinite;
-}
-
-.angry-group .steam--left { --steam-x: -6px; }
-.angry-group .steam--right { --steam-x: 6px; }
-
-@keyframes flushPulse {
-  0%, 100% { opacity: 0.85; }
-  50% { opacity: 1; }
-}
-
-@keyframes browsDrop {
-  0% { opacity: 0; transform: translateY(-2px); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes angerPop {
-  0% { opacity: 0; transform: scale(0); }
-  100% { opacity: 1; transform: scale(1); }
-}
-
-@keyframes angerThrob {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.25); }
-}
-
-@keyframes steamRise {
-  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
-  25% { opacity: 0.9; }
-  100% { opacity: 0; transform: translate(var(--steam-x), -14px) scale(1.8); }
-}
-
-/* Crying */
-.crying-group .tear-pool {
-  opacity: 0;
-  transform: scaleY(0.2);
-  animation: tearPool 0.4s ease-out 0.15s forwards, tearShimmer 1.4s ease-in-out 0.6s infinite;
-}
-
-.crying-group .tear-stream {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: streamDraw 0.7s ease-out 0.35s forwards;
-}
-
-.crying-group .teardrop {
-  opacity: 0;
-  animation: teardropFall 1.2s cubic-bezier(0.55, 0, 0.9, 0.6) 0.5s infinite;
-}
-
-.crying-group .sad-mouth {
-  opacity: 0;
-  animation: fadeIn 0.3s ease-out 0.2s forwards;
-}
-
-@keyframes tearPool {
-  to { opacity: 1; transform: scaleY(1); }
-}
-
-@keyframes tearShimmer {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.35); }
-}
-
-@keyframes streamDraw {
-  to { stroke-dashoffset: 0; }
-}
-
-@keyframes teardropFall {
-  0% { opacity: 0; transform: translateY(0) scale(0.4); }
-  15% { opacity: 1; transform: translateY(1px) scale(1); }
-  85% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(26px) scale(0.85); }
-}
-
-/* Stretching (while dragging) */
-.stretching-group .sweat-drop {
-  animation: sweatSlide 0.9s ease-in infinite;
-}
-
-@keyframes sweatSlide {
-  0% { opacity: 0; transform: translateY(0) scale(0.6); }
-  30% { opacity: 1; transform: translateY(1px) scale(1); }
-  100% { opacity: 0; transform: translateY(8px) scale(0.9); }
-}
-
-@keyframes fadeIn {
-  to { opacity: 1; }
+@keyframes punchIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* ---------- About intro (right side) ---------- */
@@ -382,18 +245,22 @@
 
 @media (prefers-reduced-motion: reduce) {
   .speech-bubble,
-  .speech-bubble__wave,
-  .rubber-portrait__body,
-  .expression-overlay__svg * {
+  .speech-bubble__wave {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
 
-  .rubber-portrait__canvas {
-    display: none;
+  .speech-bubble-slot.is-leaving .speech-bubble {
+    animation-duration: 100ms !important;
   }
 
-  .rubber-portrait.is-webgl-ready .rubber-portrait__image {
-    opacity: 1;
+  .about__punch-text {
+    animation-name: punchFade;
+    animation-duration: 100ms;
+  }
+
+  @keyframes punchFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
 }

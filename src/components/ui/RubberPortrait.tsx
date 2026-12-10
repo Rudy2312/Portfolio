@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import './RubberPortrait.css';
 
-export type ExpressionType = 'idle' | 'stretching' | 'happy' | 'angry' | 'crying';
-
 type RubberPortraitProps = {
-  src: string;
+  src?: string;
   alt: string;
   className?: string;
-  expression?: ExpressionType;
-  onExpressionChange?: (expr: ExpressionType) => void;
+  /** Called with the current punch line whenever it changes (never on drag movement). */
+  onLineChange?: (line: string) => void;
 };
+
+type FaceName = 'neutral' | 'crying' | 'angry';
 
 type Mesh = {
   cells: number;
@@ -37,6 +37,10 @@ type RubberEngine = {
   moveDrag: (u: number, v: number) => void;
   releaseDrag: () => void;
   clickPulse: (u: number, v: number) => void;
+  setFace: (name: FaceName, image: HTMLImageElement) => void;
+  hasFace: (name: FaceName) => boolean;
+  showFace: (name: FaceName, durationMs: number) => boolean;
+  afterSettle: (callback: () => void) => void;
   resume: () => void;
   pause: () => void;
   destroy: () => void;
@@ -56,161 +60,54 @@ const MOBILE_BRUSH_RADIUS = 0.22;
 const MOBILE_MAX_PULL = 0.18;
 const MOBILE_CLICK_IMPULSE = 0.02;
 
-/*
- * How hard the face was stretched decides the reaction.
- * Values are the farthest drag distance as a fraction of the portrait width.
- *   tap / gentle stretch  -> happy
- *   medium stretch        -> angry
- *   hard stretch          -> crying
- */
-const ANGRY_STRETCH = 0.12;
-const CRY_STRETCH = 0.27;
-const REACTION_DURATION_MS = 3200;
+/* Every expression is one complete, pixel-aligned portrait (same 1024 x 1024 framing). */
+const EXPRESSIONS: Record<FaceName, string> = {
+  neutral: '/images/rudy-chibi-avatar.jpg',
+  crying: '/images/rudy-chibi-crying.webp',
+  angry: '/images/rudy-chibi-angry.webp',
+};
 
-function SpeechBubble() {
+const REACTION_CONFIG = {
+  minimumStretch: 0.08,
+  hideHelloAfter: 3,
+  cryAt: 4,
+  angryAt: 6,
+  cryDuration: 2200,
+  angryDuration: 3000,
+  crossfadeDuration: 70,
+  // not part of the brief's object, kept here so all behaviour lives in one place
+  angryRepeatDuration: 900,
+  reducedCrossfadeDuration: 100,
+  hurtScale: 0.985,
+  hurtDuration: 120,
+  maxRecoilWait: 700,
+};
+
+const HELLO_EXIT_MS = 250;
+
+export const PORTRAIT_LINES = {
+  neutral: 'I build interfaces that don’t just work. They react.',
+  stretch1: 'Yep, the portfolio fights back.',
+  stretch2: 'Careful. He can feel that.',
+  stretch3: 'One more pull. See what happens.',
+  crying: 'Okay. That one hurt.',
+  afterCrying: 'All good. Probably.',
+  stretch5: 'You’re really testing the physics.',
+  angry: 'Congratulations. You made the developer angry.',
+  afterAngry: 'Pull again. I dare you.',
+};
+
+function SpeechBubble({ leaving, reduced }: { leaving: boolean; reduced: boolean }) {
   return (
-    <div className="speech-bubble" role="note">
-      <span className="speech-bubble__text">Hello!</span>
-      <span className="speech-bubble__wave" aria-hidden="true">👋</span>
-      <span className="speech-bubble__tail" aria-hidden="true" />
-    </div>
-  );
-}
-
-/*
- * Overlay coordinates are percentages of the (square) portrait image:
- * eyes ≈ (42, 41) and (60.5, 41), cheeks ≈ y 50, ears ≈ (25, 44) / (75, 44).
- * Animated parts are wrapped so CSS transforms never override SVG transform attributes.
- */
-const TEAR_PATH = 'M0,-2.4 C1.3,-0.6 1.9,0.5 1.9,1.2 A1.9,1.9 0 1 1 -1.9,1.2 C-1.9,0.5 -1.3,-0.6 0,-2.4 Z';
-const SPARKLE_PATH = 'M0,-3 L0.75,-0.75 L3,0 L0.75,0.75 L0,3 L-0.75,0.75 L-3,0 L-0.75,-0.75 Z';
-
-function FaceExpressionOverlay({ expression }: { expression: ExpressionType }) {
-  if (expression === 'idle') return null;
-
-  return (
-    <div className={`expression-overlay expression-overlay--${expression}`} aria-hidden="true">
-      <svg className="expression-overlay__svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <defs>
-          <radialGradient id="rp-blush">
-            <stop offset="0" stopColor="#ff6b9a" stopOpacity="0.75" />
-            <stop offset="1" stopColor="#ff6b9a" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="rp-flush">
-            <stop offset="0" stopColor="#ff2a2a" stopOpacity="0.55" />
-            <stop offset="0.6" stopColor="#ff2a2a" stopOpacity="0.25" />
-            <stop offset="1" stopColor="#ff2a2a" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id="rp-tear" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#e0f6ff" />
-            <stop offset="1" stopColor="#38bdf8" />
-          </linearGradient>
-          <linearGradient id="rp-stream" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#bae6fd" stopOpacity="0.9" />
-            <stop offset="1" stopColor="#38bdf8" stopOpacity="0.15" />
-          </linearGradient>
-          <radialGradient id="rp-pool">
-            <stop offset="0" stopColor="#bae6fd" stopOpacity="0.95" />
-            <stop offset="1" stopColor="#38bdf8" stopOpacity="0.1" />
-          </radialGradient>
-        </defs>
-
-        {/* ---------- HAPPY ---------- */}
-        {expression === 'happy' && (
-          <g className="happy-group">
-            <ellipse className="blush" cx="36.5" cy="50.5" rx="5" ry="2.6" fill="url(#rp-blush)" />
-            <ellipse className="blush" cx="65.5" cy="50.5" rx="5" ry="2.6" fill="url(#rp-blush)" />
-            {[
-              { x: 20, y: 22, s: 1.3, d: 0, c: '#d9ff7a' },
-              { x: 80, y: 18, s: 1, d: 0.12, c: '#ffffff' },
-              { x: 84, y: 40, s: 0.8, d: 0.24, c: '#d9ff7a' },
-              { x: 15, y: 46, s: 0.9, d: 0.32, c: '#ffffff' },
-              { x: 50, y: 6, s: 1.1, d: 0.18, c: '#d9ff7a' },
-            ].map((p) => (
-              <g key={`${p.x}-${p.y}`} transform={`translate(${p.x} ${p.y}) scale(${p.s})`}>
-                <path className="sparkle" d={SPARKLE_PATH} fill={p.c} style={{ animationDelay: `${p.d}s` }} />
-              </g>
-            ))}
-            {[{ x: 26, d: 0.1 }, { x: 74, d: 0.45 }].map((h) => (
-              <g key={h.x} transform={`translate(${h.x} 34)`}>
-                <text className="float-heart" fontSize="6" textAnchor="middle" style={{ animationDelay: `${h.d}s` }}>💚</text>
-              </g>
-            ))}
-          </g>
-        )}
-
-        {/* ---------- ANGRY ---------- */}
-        {expression === 'angry' && (
-          <g className="angry-group">
-            <ellipse className="flush" cx="51" cy="42" rx="22" ry="19" fill="url(#rp-flush)" />
-            <g className="angry-brows">
-              <path d="M33 30.2 Q40 31 46.5 35.2 L46 36.6 Q39.5 33.6 33 32.6 Z" fill="#1a1412" />
-              <path d="M68 30.2 Q61 31 54.5 35.2 L55 36.6 Q61.5 33.6 68 32.6 Z" fill="#1a1412" />
-            </g>
-            <g transform="translate(70 22)">
-              <g className="anger-mark">
-                <path d="M-3.6 -1.2 Q-1.2 -1.2 -1.2 -3.6 M1.2 -3.6 Q1.2 -1.2 3.6 -1.2 M3.6 1.2 Q1.2 1.2 1.2 3.6 M-1.2 3.6 Q-1.2 1.2 -3.6 1.2"
-                  fill="none" stroke="#ef4444" strokeWidth="1.3" strokeLinecap="round" />
-              </g>
-            </g>
-            {[{ x: 24, dir: -1 }, { x: 76, dir: 1 }].map((ear) => (
-              <g key={ear.x} transform={`translate(${ear.x} 42)`}>
-                {[0, 0.35, 0.7].map((delay) => (
-                  <circle
-                    key={delay}
-                    className={`steam steam--${ear.dir < 0 ? 'left' : 'right'}`}
-                    r="2.2"
-                    fill="rgba(255,255,255,0.85)"
-                    style={{ animationDelay: `${delay}s` }}
-                  />
-                ))}
-              </g>
-            ))}
-          </g>
-        )}
-
-        {/* ---------- CRYING ---------- */}
-        {expression === 'crying' && (
-          <g className="crying-group">
-            {[{ x: 42, side: 'left', lean: -1.5 }, { x: 60.5, side: 'right', lean: 1.5 }].map((eye, eyeIndex) => (
-              <g key={eye.side}>
-                <ellipse className="tear-pool" cx={eye.x} cy="44.6" rx="4.6" ry="1.5" fill="url(#rp-pool)" />
-                <path
-                  className="tear-stream"
-                  d={`M${eye.x} 46 C ${eye.x + eye.lean} 50, ${eye.x + eye.lean * 1.4} 54, ${eye.x + eye.lean} 58`}
-                  fill="none"
-                  stroke="url(#rp-stream)"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  pathLength={1}
-                />
-                {[0, 0.4, 0.8].map((delay) => (
-                  <g key={delay} transform={`translate(${eye.x + eye.lean} 47) scale(0.8)`}>
-                    <path
-                      className="teardrop"
-                      d={TEAR_PATH}
-                      fill="url(#rp-tear)"
-                      stroke="rgba(255,255,255,0.6)"
-                      strokeWidth="0.3"
-                      style={{ animationDelay: `${delay + eyeIndex * 0.2}s` }}
-                    />
-                  </g>
-                ))}
-              </g>
-            ))}
-            <path className="sad-mouth" d="M46.5 53.5 Q51 50.5 55.5 53.5" fill="none" stroke="#7a3b2a" strokeWidth="1" strokeLinecap="round" />
-          </g>
-        )}
-
-        {/* ---------- STRETCHING (while dragging) ---------- */}
-        {expression === 'stretching' && (
-          <g className="stretching-group">
-            <g transform="translate(70 27)">
-              <path className="sweat-drop" d={TEAR_PATH} fill="url(#rp-tear)" />
-            </g>
-          </g>
-        )}
-      </svg>
+    <div
+      className={`speech-bubble-slot${leaving ? ' is-leaving' : ''}${reduced ? ' is-reduced' : ''}`}
+      aria-hidden={leaving || undefined}
+    >
+      <div className="speech-bubble" role={leaving ? undefined : 'note'}>
+        <span className="speech-bubble__text">Hello!</span>
+        <span className="speech-bubble__wave" aria-hidden="true">👋</span>
+        <span className="speech-bubble__tail" aria-hidden="true" />
+      </div>
     </div>
   );
 }
@@ -337,6 +234,7 @@ function createRubberEngine(
   root: HTMLDivElement,
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
+  isReduced: () => boolean,
   onFailure: (error: unknown) => void,
 ): RubberEngine {
   const gl = canvas.getContext('webgl', {
@@ -353,6 +251,15 @@ function createRubberEngine(
   let vertexBuffer: WebGLBuffer | null = null;
   let indexBuffer: WebGLBuffer | null = null;
   let texture: WebGLTexture | null = null;
+  const faces: Partial<Record<FaceName, WebGLTexture>> = {};
+  let faceA: FaceName = 'neutral';
+  let faceB: FaceName = 'neutral';
+  let mixAmount = 0;
+  let fadeStart = 0;
+  let fadeDuration = 0;
+  let fading = false;
+  let mixLocation: WebGLUniformLocation | null = null;
+  const settleCallbacks: Array<() => void> = [];
   let resizeObserver: ResizeObserver | null = null;
   let animationFrame = 0;
   let failed = false;
@@ -390,10 +297,12 @@ function createRubberEngine(
   const fragmentSource = `
     precision mediump float;
     uniform sampler2D uTexture;
+    uniform sampler2D uTextureB;
+    uniform float uMix;
     varying vec2 vUv;
 
     void main() {
-      vec4 color = texture2D(uTexture, vUv);
+      vec4 color = mix(texture2D(uTexture, vUv), texture2D(uTextureB, vUv), uMix);
       vec2 edgePosition = (vUv - vec2(0.5, 0.52)) / vec2(0.46, 0.52);
       float edgeFade = 1.0 - smoothstep(0.55, 0.96, length(edgePosition));
       float luma = dot(color.rgb, vec3(0.299, 0.587, 0.114));
@@ -410,7 +319,14 @@ function createRubberEngine(
     }
     mobileQuery.removeEventListener('change', resize);
     canvas.removeEventListener('webglcontextlost', handleContextLost);
-    if (texture) gl.deleteTexture(texture);
+    if (texture && !faces.neutral) gl.deleteTexture(texture);
+    (Object.keys(faces) as FaceName[]).forEach((name) => {
+      const faceTexture = faces[name];
+      if (faceTexture) gl.deleteTexture(faceTexture);
+      delete faces[name];
+    });
+    texture = null;
+    settleCallbacks.length = 0;
     if (indexBuffer) gl.deleteBuffer(indexBuffer);
     if (vertexBuffer) gl.deleteBuffer(vertexBuffer);
     if (program) gl.deleteProgram(program);
@@ -438,7 +354,7 @@ function createRubberEngine(
     onFailure(error);
   };
 
-  const maxPull = () => (mobile ? MOBILE_MAX_PULL : DESKTOP_MAX_PULL);
+  const maxPull = () => (isReduced() ? 0 : mobile ? MOBILE_MAX_PULL : DESKTOP_MAX_PULL);
   const brushRadius = () => (mobile ? MOBILE_BRUSH_RADIUS : DESKTOP_BRUSH_RADIUS);
 
   const clampVertex = (index: number) => {
@@ -535,6 +451,7 @@ function createRubberEngine(
     if (failed || destroyed || !program || !vertexBuffer || !indexBuffer || !texture) return;
 
     gl.useProgram(program);
+    if (mixLocation) gl.uniform1f(mixLocation, mixAmount);
     gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, mesh.vertices);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
@@ -651,6 +568,49 @@ function createRubberEngine(
     return moving;
   };
 
+  const bindFaces = () => {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, faces[faceA] ?? faces.neutral ?? null);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, faces[faceB] ?? faces.neutral ?? null);
+    gl.activeTexture(gl.TEXTURE0);
+  };
+
+  // "recoil finished" for the reactions: visually at rest, a little earlier than the strict physics threshold
+  const nearRest = () => {
+    for (let index = 0; index < mesh.restU.length; index += 1) {
+      if (
+        Math.abs(mesh.offsetX[index]) > 0.004
+        || Math.abs(mesh.offsetY[index]) > 0.004
+        || Math.abs(mesh.velocityX[index]) > 0.08
+        || Math.abs(mesh.velocityY[index]) > 0.08
+      ) return false;
+    }
+    return true;
+  };
+
+  const flushSettled = () => {
+    if (!settleCallbacks.length) return;
+    settleCallbacks.splice(0).forEach((callback) => callback());
+  };
+
+  const uploadFace = (name: FaceName, source: HTMLImageElement) => {
+    const faceTexture = faces[name] ?? gl.createTexture();
+    if (!faceTexture) throw new Error('WebGL could not allocate an expression texture');
+    // upload on a scratch unit so the textures bound for drawing are never disturbed
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, faceTexture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.activeTexture(gl.TEXTURE0);
+    faces[name] = faceTexture;
+  };
+
   const scheduleFrame = () => {
     if (!canRender || failed || destroyed || animationFrame) return;
     animationFrame = window.requestAnimationFrame(renderFrame);
@@ -675,13 +635,26 @@ function createRubberEngine(
         substeps += 1;
       }
 
+      if (fading) {
+        const progress = fadeDuration > 0 ? Math.min(1, Math.max(0, (timestamp - fadeStart) / fadeDuration)) : 1;
+        mixAmount = progress;
+        if (progress >= 1) {
+          fading = false;
+          faceA = faceB;
+          mixAmount = 0;
+          bindFaces();
+        }
+      }
+
       updateVertices();
       drawFrame();
       motionActive = moving;
-      if (moving || dragging) scheduleFrame();
+      if (settleCallbacks.length && !dragging && nearRest()) flushSettled();
+      if (moving || dragging || fading) scheduleFrame();
       else {
         lastFrameTime = 0;
         accumulator = 0;
+        flushSettled();
       }
     } catch (error) {
       fail(error);
@@ -766,7 +739,9 @@ function createRubberEngine(
     const positionLocation = gl.getAttribLocation(program, 'aPosition');
     const uvLocation = gl.getAttribLocation(program, 'aUv');
     const textureLocation = gl.getUniformLocation(program, 'uTexture');
-    if (positionLocation < 0 || uvLocation < 0 || textureLocation === null) {
+    const textureBLocation = gl.getUniformLocation(program, 'uTextureB');
+    mixLocation = gl.getUniformLocation(program, 'uMix');
+    if (positionLocation < 0 || uvLocation < 0 || textureLocation === null || textureBLocation === null || mixLocation === null) {
       throw new Error('WebGL portrait shader bindings are unavailable');
     }
 
@@ -796,7 +771,11 @@ function createRubberEngine(
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    faces.neutral = texture;
     gl.uniform1i(textureLocation, 0);
+    gl.uniform1i(textureBLocation, 1);
+    gl.uniform1f(mixLocation, 0);
+    bindFaces();
     gl.clearColor(0, 0, 0, 0);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -890,6 +869,40 @@ function createRubberEngine(
       motionActive = true;
       scheduleFrame();
     },
+    setFace: (name, source) => {
+      if (failed || destroyed || name === 'neutral') return;
+      try {
+        uploadFace(name, source);
+        bindFaces();
+      } catch (error) {
+        // a broken expression asset must never take the portrait down
+        delete faces[name];
+        if (import.meta.env.DEV) console.warn(`[RubberPortrait] ${name} texture upload failed`, error);
+      }
+    },
+    hasFace: (name) => Boolean(faces[name]),
+    showFace: (name, durationMs) => {
+      if (failed || destroyed || !faces[name]) return false;
+      if (name === (fading ? faceB : faceA)) return true;
+      // a crossfade already in flight is committed to its nearer face before the next one starts
+      if (fading) faceA = mixAmount >= 0.5 ? faceB : faceA;
+      faceB = name;
+      mixAmount = 0;
+      fadeDuration = Math.max(0, durationMs);
+      fadeStart = performance.now();
+      fading = true;
+      bindFaces();
+      scheduleFrame();
+      return true;
+    },
+    afterSettle: (callback) => {
+      if (failed || destroyed || (!dragging && nearRest())) {
+        callback();
+        return;
+      }
+      settleCallbacks.push(callback);
+      scheduleFrame();
+    },
     resume: () => {
       if (failed || destroyed) return;
       canRender = true;
@@ -905,16 +918,30 @@ function createRubberEngine(
   };
 }
 
+function loadFaceImage(name: FaceName, src: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      const settle = () => resolve(img);
+      if (typeof img.decode === 'function') img.decode().then(settle, settle);
+      else settle();
+    };
+    img.onerror = () => reject(new Error(`${name} expression failed to load (${src})`));
+    img.src = src;
+  });
+}
+
 export default function RubberPortrait({
-  src,
+  src = EXPRESSIONS.neutral,
   alt,
   className = '',
-  expression: propExpression,
-  onExpressionChange,
+  onLineChange,
 }: RubberPortraitProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<RubberEngine | null>(null);
   const dragRef = useRef<{
     pointerId: number;
@@ -923,49 +950,26 @@ export default function RubberPortrait({
     startedAt: number;
     moved: boolean;
     maxDistance: number;
+    counted: boolean;
   } | null>(null);
   const warningRef = useRef(false);
   const [webglReady, setWebglReady] = useState(false);
 
-  const [internalExpression, setInternalExpression] = useState<ExpressionType>('idle');
-  const activeExpression = propExpression ?? internalExpression;
+  // Stretch count: React state for rendering, mirrored in a ref so pointer handlers never read a stale value.
+  const [stretchCount, setStretchCount] = useState(0);
+  const countRef = useRef(0);
+  const [helloState, setHelloState] = useState<'visible' | 'leaving' | 'gone'>('visible');
 
-  const timerRef = useRef<number | null>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  // Bumped on every reaction so CSS animations restart even if the same mood repeats.
-  const [reactionKey, setReactionKey] = useState(0);
-
-  const handleExpressionChange = (next: ExpressionType) => {
-    if (timerRef.current) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-
-    setInternalExpression(next);
-    onExpressionChange?.(next);
-    if (next !== 'stretching') {
-      setReactionKey((key) => key + 1);
-      // Restart the body animation (bounce / shake / sob) even when the same mood repeats.
-      const body = bodyRef.current;
-      if (body) {
-        body.style.animation = 'none';
-        void body.offsetWidth;
-        body.style.animation = '';
-      }
-    }
-
-    if (next !== 'idle' && next !== 'stretching') {
-      timerRef.current = window.setTimeout(() => {
-        setInternalExpression('idle');
-        onExpressionChange?.('idle');
-        timerRef.current = null;
-      }, REACTION_DURATION_MS);
-    }
-  };
-
-  useEffect(() => () => {
-    if (timerRef.current) window.clearTimeout(timerRef.current);
-  }, []);
+  const reducedRef = useRef(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const loadedFacesRef = useRef<Partial<Record<FaceName, HTMLImageElement>>>({});
+  const facePromisesRef = useRef<Partial<Record<FaceName, Promise<HTMLImageElement | null>>>>({});
+  const timersRef = useRef<number[]>([]);
+  const animationsRef = useRef<Animation[]>([]);
+  const tokenRef = useRef(0);
+  const reactionRef = useRef<'idle' | 'crying' | 'angry'>('idle');
+  const onLineChangeRef = useRef(onLineChange);
+  onLineChangeRef.current = onLineChange;
 
   const warnFallback = (reason: unknown) => {
     if (!import.meta.env.DEV || warningRef.current) return;
@@ -974,13 +978,222 @@ export default function RubberPortrait({
     console.warn(`[RubberPortrait] ${detail}; showing the static image.`);
   };
 
+  /* ---------- reaction plumbing ---------- */
+
+  const clearReactionTimers = () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  };
+
+  const cancelBodyMotion = () => {
+    animationsRef.current.forEach((animation) => animation.cancel());
+    animationsRef.current = [];
+    const body = bodyRef.current;
+    if (body) {
+      body.style.transition = '';
+      body.style.scale = '';
+    }
+  };
+
+  /** Runs `callback` after `delay` ms unless a newer reaction has started in the meantime. */
+  const later = (token: number, delay: number, callback: () => void) => {
+    const id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((timer) => timer !== id);
+      if (token === tokenRef.current) callback();
+    }, delay);
+    timersRef.current.push(id);
+  };
+
+  const setLine = (line: string) => onLineChangeRef.current?.(line);
+
+  const fadeDuration = () => (reducedRef.current ? REACTION_CONFIG.reducedCrossfadeDuration : REACTION_CONFIG.crossfadeDuration);
+
+  const ensureFace = (name: FaceName) => {
+    if (name === 'neutral') return Promise.resolve(imageRef.current);
+    const existing = facePromisesRef.current[name];
+    if (existing) return existing;
+    const promise = loadFaceImage(name, EXPRESSIONS[name]).then(
+      (img) => {
+        loadedFacesRef.current[name] = img;
+        engineRef.current?.setFace(name, img);
+        return img;
+      },
+      (error: unknown) => {
+        // keep the neutral portrait and carry on
+        if (import.meta.env.DEV) console.warn(`[RubberPortrait] ${error instanceof Error ? error.message : error}`);
+        return null;
+      },
+    );
+    facePromisesRef.current[name] = promise;
+    return promise;
+  };
+
+  const showFace = (name: FaceName, token: number) => {
+    const apply = () => {
+      if (token !== tokenRef.current) return;
+      engineRef.current?.showFace(name, fadeDuration());
+    };
+    if (name === 'neutral' || engineRef.current?.hasFace(name)) apply();
+    else void ensureFace(name).then(apply);
+  };
+
+  const animateBody = (keyframes: Keyframe[], options: KeyframeAnimationOptions) => {
+    const body = bodyRef.current;
+    if (!body || reducedRef.current || typeof body.animate !== 'function') return;
+    animationsRef.current.push(body.animate(keyframes, options));
+  };
+
+  const glowCanvas = () => {
+    const canvas = canvasRef.current;
+    if (!canvas || reducedRef.current || typeof canvas.animate !== 'function') return;
+    const rest = 'drop-shadow(0 0 0 rgba(183, 250, 101, 0))';
+    const lit = 'drop-shadow(0 0 16px rgba(183, 250, 101, 0.5))';
+    animationsRef.current.push(
+      canvas.animate([{ filter: rest }, { filter: lit, offset: 0.25 }, { filter: lit, offset: 0.55 }, { filter: rest }], {
+        duration: 500,
+        easing: 'ease-out',
+      }),
+    );
+  };
+
+  /** Waits for the release recoil to settle (or a safety cap), then runs the reaction once. */
+  const afterRecoil = (token: number, run: () => void) => {
+    let done = false;
+    const go = () => {
+      if (done || token !== tokenRef.current) return;
+      done = true;
+      run();
+    };
+    const engine = engineRef.current;
+    if (engine) engine.afterSettle(go);
+    later(token, REACTION_CONFIG.maxRecoilWait, go);
+    if (!engine) go();
+  };
+
+  const returnToNeutral = (token: number) => {
+    showFace('neutral', token);
+    reactionRef.current = 'idle';
+    setLine(countRef.current >= REACTION_CONFIG.angryAt ? PORTRAIT_LINES.afterAngry
+      : countRef.current > REACTION_CONFIG.cryAt ? PORTRAIT_LINES.stretch5
+        : PORTRAIT_LINES.afterCrying);
+  };
+
+  const playCry = () => {
+    clearReactionTimers();
+    cancelBodyMotion();
+    const token = ++tokenRef.current;
+    reactionRef.current = 'crying';
+    void ensureFace('crying');
+
+    afterRecoil(token, () => {
+      const startCry = () => {
+        showFace('crying', token);
+        setLine(PORTRAIT_LINES.crying);
+        animateBody(
+          [{ translate: '0 0' }, { translate: '0 -2.5px' }, { translate: '0 2px' }, { translate: '0 0' }],
+          { duration: 170, iterations: 2, easing: 'ease-in-out' },
+        );
+        later(token, REACTION_CONFIG.cryDuration, () => returnToNeutral(token));
+      };
+
+      if (reducedRef.current) {
+        startCry();
+        return;
+      }
+      // brief hurt / scrunched squash before the face changes
+      const body = bodyRef.current;
+      if (body) {
+        body.style.transition = 'scale 40ms ease-out';
+        body.style.scale = String(REACTION_CONFIG.hurtScale);
+      }
+      later(token, REACTION_CONFIG.hurtDuration, () => {
+        if (body) {
+          body.style.transition = 'scale 140ms ease-out';
+          body.style.scale = '';
+        }
+        startCry();
+      });
+    });
+  };
+
+  const playAngry = (hold: number, announce: boolean) => {
+    clearReactionTimers();
+    cancelBodyMotion();
+    const token = ++tokenRef.current;
+    reactionRef.current = 'angry';
+    void ensureFace('angry');
+
+    afterRecoil(token, () => {
+      showFace('angry', token);
+      if (announce) setLine(PORTRAIT_LINES.angry);
+      animateBody(
+        [
+          { translate: '0 0' },
+          { translate: '-3px 0', offset: 0.17 },
+          { translate: '3px 0', offset: 0.5 },
+          { translate: '-2px 0', offset: 0.78 },
+          { translate: '0 0' },
+        ],
+        { duration: 300, easing: 'linear' },
+      );
+      glowCanvas();
+      later(token, hold, () => returnToNeutral(token));
+    });
+  };
+
+  /** Called exactly once per valid stretch, on release. */
+  const registerStretch = () => {
+    const next = countRef.current + 1;
+    countRef.current = next;
+    setStretchCount(next);
+
+    if (next === REACTION_CONFIG.cryAt) playCry();
+    else if (next >= REACTION_CONFIG.angryAt) {
+      playAngry(next === REACTION_CONFIG.angryAt ? REACTION_CONFIG.angryDuration : REACTION_CONFIG.angryRepeatDuration, next === REACTION_CONFIG.angryAt);
+    } else if (next === REACTION_CONFIG.cryAt + 1) {
+      // stretch 5: stay with the crying reaction until it finishes; otherwise it is already neutral
+      if (reactionRef.current === 'idle') setLine(PORTRAIT_LINES.stretch5);
+    } else if (next === 1) setLine(PORTRAIT_LINES.stretch1);
+    else if (next === 2) setLine(PORTRAIT_LINES.stretch2);
+    else if (next === 3) setLine(PORTRAIT_LINES.stretch3);
+  };
+
+  // cleanup reaction timers and motion on unmount
+  useEffect(() => () => {
+    tokenRef.current += 1;
+    clearReactionTimers();
+    animationsRef.current.forEach((animation) => animation.cancel());
+    animationsRef.current = [];
+  }, []);
+
+  // decorative HELLO bubble leaves after the third valid stretch, then unmounts completely
+  useEffect(() => {
+    if (stretchCount < REACTION_CONFIG.hideHelloAfter || helloState !== 'visible') return undefined;
+    setHelloState('leaving');
+    return undefined;
+  }, [stretchCount, helloState]);
+
+  useEffect(() => {
+    if (helloState !== 'leaving') return undefined;
+    const id = window.setTimeout(() => setHelloState('gone'), reducedMotion ? REACTION_CONFIG.reducedCrossfadeDuration : HELLO_EXIT_MS);
+    return () => window.clearTimeout(id);
+  }, [helloState, reducedMotion]);
+
+  /* ---------- engine lifecycle ---------- */
+
   useEffect(() => {
     const root = rootRef.current;
     const image = imageRef.current;
     const canvas = canvasRef.current;
     if (!root || !image || !canvas) return undefined;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncReduced = () => {
+      reducedRef.current = reducedQuery.matches;
+      setReducedMotion(reducedQuery.matches);
+    };
+    syncReduced();
+
     let engine: RubberEngine | null = null;
     let visible = false;
     let initializing = false;
@@ -1002,7 +1215,7 @@ export default function RubberPortrait({
     };
 
     const boot = async () => {
-      if (disposed || failed || initializing || engine || !visible || document.hidden || reducedMotion.matches) return;
+      if (disposed || failed || initializing || engine || !visible || document.hidden) return;
       initializing = true;
 
       try {
@@ -1016,14 +1229,19 @@ export default function RubberPortrait({
           throw new Error('Portrait image failed to load');
         }
         if (typeof image.decode === 'function') await image.decode();
-        if (disposed || !visible || document.hidden || reducedMotion.matches) return;
+        if (disposed || !visible || document.hidden) return;
 
-        engine = createRubberEngine(root, canvas, image, (error) => {
+        engine = createRubberEngine(root, canvas, image, () => reducedRef.current, (error) => {
           failed = true;
           warnFallback(error);
           releaseEngine();
         });
         engineRef.current = engine;
+        // textures are uploaded once; anything already preloaded goes up straight away
+        (Object.keys(loadedFacesRef.current) as FaceName[]).forEach((name) => {
+          const loaded = loadedFacesRef.current[name];
+          if (loaded) engine?.setFace(name, loaded);
+        });
         setWebglReady(true);
       } catch (error) {
         failed = true;
@@ -1039,10 +1257,20 @@ export default function RubberPortrait({
       else if (visible) engine?.resume();
     };
 
-    const onMotionChange = () => {
-      if (reducedMotion.matches) releaseEngine();
-      else if (visible) void boot();
-    };
+    // the old behaviour disabled WebGL entirely under reduced motion; the mesh now simply stays still
+    const onMotionChange = () => syncReduced();
+
+    // preload every expression as soon as the portrait approaches the viewport
+    let preloadObserver: IntersectionObserver | null = null;
+    if ('IntersectionObserver' in window) {
+      preloadObserver = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        preloadObserver?.disconnect();
+        void ensureFace('crying');
+        void ensureFace('angry');
+      }, { rootMargin: '600px 0px' });
+      preloadObserver.observe(root);
+    }
 
     if (!('IntersectionObserver' in window)) {
       failed = true;
@@ -1059,21 +1287,37 @@ export default function RubberPortrait({
       });
       observer.observe(root);
       document.addEventListener('visibilitychange', onVisibilityChange);
-      reducedMotion.addEventListener('change', onMotionChange);
+      reducedQuery.addEventListener('change', onMotionChange);
+
+      // touch: only a gesture that starts on the character is captured; scrolling anywhere else is untouched
+      const onTouchStart = (event: TouchEvent) => {
+        const touch = event.touches[0];
+        const portrait = imageRef.current;
+        const active = engineRef.current;
+        if (!touch || !portrait || !active) return;
+        const point = getTexturePoint(touch.clientX, touch.clientY, root, portrait);
+        if (point && active.isCharacterPoint(point.u, point.v)) event.preventDefault();
+      };
+      root.addEventListener('touchstart', onTouchStart, { passive: false });
 
       return () => {
         disposed = true;
         observer.disconnect();
+        preloadObserver?.disconnect();
+        root.removeEventListener('touchstart', onTouchStart);
         document.removeEventListener('visibilitychange', onVisibilityChange);
-        reducedMotion.removeEventListener('change', onMotionChange);
+        reducedQuery.removeEventListener('change', onMotionChange);
         releaseEngine();
       };
     }
 
     return () => {
       disposed = true;
+      preloadObserver?.disconnect();
     };
   }, []);
+
+  /* ---------- pointer handling ---------- */
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const root = event.currentTarget;
@@ -1083,16 +1327,13 @@ export default function RubberPortrait({
       const dy = event.clientY - drag.startY;
       const dist = Math.hypot(dx, dy);
       if (!drag.moved && dist > 5) drag.moved = true;
+      // live drag distance lives in a ref, never in state
       drag.maxDistance = Math.max(drag.maxDistance, dist);
 
       const image = imageRef.current;
       const engine = engineRef.current;
       const point = image ? getTexturePoint(event.clientX, event.clientY, root, image) : null;
       if (point && engine) engine.moveDrag(point.u, point.v);
-
-      if (dist > 10 && activeExpression !== 'stretching') {
-        handleExpressionChange('stretching');
-      }
       return;
     }
 
@@ -1109,6 +1350,7 @@ export default function RubberPortrait({
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (dragRef.current) return;
     const image = imageRef.current;
     const engine = engineRef.current;
     const point = image ? getTexturePoint(event.clientX, event.clientY, event.currentTarget, image) : null;
@@ -1122,6 +1364,7 @@ export default function RubberPortrait({
       startedAt: performance.now(),
       moved: false,
       maxDistance: 0,
+      counted: false,
     };
     engine.beginDrag(point.u, point.v);
     event.currentTarget.dataset.dragging = 'true';
@@ -1136,33 +1379,32 @@ export default function RubberPortrait({
 
   const finishPointer = (
     event: ReactPointerEvent<HTMLDivElement>,
-    allowClickPulse: boolean,
+    released: boolean,
   ) => {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
+    // clear first: a second pointerup / lostpointercapture for the same gesture can never count twice
+    dragRef.current = null;
 
     const engine = engineRef.current;
     const duration = performance.now() - drag.startedAt;
     const width = event.currentTarget.getBoundingClientRect().width || 1;
     const stretch = drag.maxDistance / width;
 
-    if (allowClickPulse && !drag.moved && duration < 280) {
+    if (released && !drag.moved && duration < 280) {
+      // a tap: soft pulse only, never counted
       const image = imageRef.current;
       const point = image ? getTexturePoint(event.clientX, event.clientY, event.currentTarget, image) : null;
       if (point) engine?.clickPulse(point.u, point.v);
       else engine?.releaseDrag();
-      handleExpressionChange('happy');
     } else {
       engine?.releaseDrag();
-      const mood: ExpressionType = stretch >= CRY_STRETCH
-        ? 'crying'
-        : stretch >= ANGRY_STRETCH
-          ? 'angry'
-          : 'happy';
-      handleExpressionChange(mood);
+      if (released && !drag.counted && stretch > REACTION_CONFIG.minimumStretch) {
+        drag.counted = true;
+        registerStretch();
+      }
     }
 
-    dragRef.current = null;
     delete event.currentTarget.dataset.dragging;
     event.currentTarget.dataset.canGrab = 'false';
   };
@@ -1177,12 +1419,12 @@ export default function RubberPortrait({
 
   return (
     <>
-      <SpeechBubble />
+      {helloState !== 'gone' && <SpeechBubble leaving={helloState === 'leaving'} reduced={reducedMotion} />}
       <div
         ref={rootRef}
         className={`${rootClassName}${webglReady ? ' is-webgl-ready' : ''}`}
         data-can-grab="false"
-        data-mood={activeExpression}
+        data-stretches={stretchCount}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={(event) => finishPointer(event, true)}
@@ -1204,7 +1446,6 @@ export default function RubberPortrait({
             className="rubber-portrait__canvas"
             aria-hidden="true"
           />
-          <FaceExpressionOverlay key={`fx-${reactionKey}`} expression={activeExpression} />
         </div>
       </div>
     </>

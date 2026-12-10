@@ -75,12 +75,6 @@ export default function Hero({ isReady = true }) {
       tl.fromTo('.hero-bg', { opacity: 0 }, { opacity: 1, duration: 1.8, ease: 'power2.out', clearProps: 'opacity' }, 0)
         .fromTo('.hero-bg__img', { scale: 1.16 }, { scale: 1.04, duration: 3.2, ease: 'power2.out' }, 0)
         .fromTo(
-          '.hero-tech-wordmark',
-          { y: 24, opacity: 0 },
-          { y: 0, opacity: 1, duration: 1.1, ease: 'power4.out', clearProps: 'transform,opacity' },
-          0.2,
-        )
-        .fromTo(
           '.hero-word__in',
           { yPercent: 115, opacity: 0 },
           { yPercent: 0, opacity: 1, duration: 0.8, stagger: 0.025, clearProps: 'transform,opacity' },
@@ -114,7 +108,6 @@ export default function Hero({ isReady = true }) {
 
       <div className="hero-inner">
         <div className="hero-meta mono hero-fade">
-          <span>PORTFOLIO / 2026</span>
           <a className="hero-meta__scroll" href="#about">
             SCROLL TO EXPLORE <span aria-hidden="true">↓</span>
           </a>

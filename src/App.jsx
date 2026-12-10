@@ -9,10 +9,9 @@ import Hero from './sections/Landing/Hero.jsx';
 import CustomCursor from './components/ui/CustomCursor.jsx';
 import SectionLabel from './components/ui/SectionLabel.jsx';
 import RubberPortrait, { PORTRAIT_LINES } from './components/ui/RubberPortrait.tsx';
-import ToolkitSection from './sections/Toolkit/ToolkitSection.jsx';
+import SkillsSection from './components/SkillsSection.tsx';
 import WorkSection from './sections/Work/WorkSection.jsx';
 import Contact from './sections/Contact/Contact.jsx';
-import FooterSection from './components/FooterSection.tsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -133,12 +132,11 @@ export default function App() {
       <main>
         <Hero isReady={!loading} />
         <About />
-        <ToolkitSection />
+        <SkillsSection />
         <WorkSection />
         <Journey />
       </main>
       <Contact />
-      <FooterSection />
       <div className="fixed-note mono"><span>R / PORTFOLIO</span><span>SCROLL TO EXPLORE ↓</span></div>
     </>
   );

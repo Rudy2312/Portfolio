@@ -118,10 +118,6 @@
   font-family: var(--editorial, 'Syne', sans-serif);
 }
 
-.hero-tech-canvas .tech-text {
-  cursor: none !important;
-}
-
 /* ---------- Description ---------- */
 .hero-intro {
   margin: 28px 0 0;

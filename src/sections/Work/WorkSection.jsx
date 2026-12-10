@@ -1,6 +1,9 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import SectionLabel from '../../components/ui/SectionLabel.jsx';
+import CardSwap, { Card } from '../../components/ui/CardSwap/CardSwap.jsx';
+import SlideCommit from '../../components/ui/SlideCommit/SlideCommit.jsx';
+import AnimatedContent from '../../components/ui/AnimatedContent.jsx';
 import './WorkSection.css';
 
 export const GITHUB_PROFILE = 'https://github.com/Rudy2312';
@@ -24,43 +27,43 @@ const projects = [
     art: 'roshani',
   },
   {
-    id: 'tetra038',
-    name: 'Tetra038',
-    category: 'Artificial Intelligence · Innovation Sprint',
+    id: 'fasalraksha',
+    name: 'FasalRaksha',
+    category: 'AI · Computer Vision · AgriTech',
     year: '2026',
     status: '9th Rank · Tetrathon',
-    role: 'AI & Product',
+    role: 'YOLO & Product',
     description:
-      'Conceived, built and pitched against the clock at Tetrathon, the Indo-French AI Innovation Sprint. An AI-driven solution shaped under real constraints, which went on to rank ninth in the competition.',
-    tags: ['Artificial Intelligence', 'Python', 'Rapid Prototyping', 'Pitching'],
-    repo: `${GITHUB_PROFILE}/Tetra038`,
+      'FasalRaksha is an AI-powered, non-invasive crop-protection platform built for real-time animal intrusion monitoring. I prioritized the YOLO animal detection experience: live webcam tracking, bounding-box overlays, species and confidence recognition, estimated distance and risk assessment, followed by intelligent LED, sound or water-spray recommendations.',
+    tags: ['YOLO', 'Computer Vision', 'React', 'TensorFlow.js', 'AgriTech'],
+    repo: 'https://github.com/Dishti-ec/TETRA038',
     art: 'tetra',
   },
   {
-    id: 'kanadshield',
-    name: 'KanadShield',
-    category: 'AI · Computer Vision',
+    id: 'vriddhaksha',
+    name: 'VRIDDHAKSHA',
+    category: 'Ahmedabad Cybersecurity Hackathon',
     year: '2026',
     status: 'Hackathon Project',
-    role: 'Full-Stack & ML',
+    role: 'Frontend & Product',
     description:
-      'An AI-powered crop-protection system that uses computer vision to identify threats to crops from a single photograph, placing early, actionable warning directly in the hands of farmers.',
-    tags: ['YOLO11n', 'Python', 'FastAPI', 'React'],
-    repo: `${GITHUB_PROFILE}/KanadShield`,
-    art: 'kanad',
+      'A cyber-safety platform designed to help people—especially older adults—recognize and respond to online fraud. It brings together scam-detection demos, cybercrime reporting, case tracking, emergency support, family safety tools, and fraud-awareness resources.',
+    tags: ['React', 'TypeScript', 'Cyber Safety', 'Scam Detection', 'Case Tracking'],
+    repo: 'https://github.com/Dishti-ec/Kanadshield',
+    art: 'vriddhaksha',
   },
   {
-    id: 'suraksha',
-    name: 'Suraksha',
-    category: 'Cybersecurity · Data Visualisation',
+    id: 'custom-blossom',
+    name: 'Custom Blossom',
+    category: 'Web Personalization · Academic Project',
     year: '2026',
-    status: 'Web Application',
-    role: 'Design & Development',
+    status: 'Educational Prototype',
+    role: 'Full-Stack & UI',
     description:
-      'An interactive security dashboard that simulates cyber-attacks as they unfold, distilling complex threat activity into clear, legible insight that people can act upon.',
-    tags: ['Cybersecurity', 'Dashboard', 'Data Visualisation', 'React'],
-    repo: `${GITHUB_PROFILE}/Suraksha`,
-    art: 'suraksha',
+      'A college group project for Tinkering and Mentoring that makes everyday tech accessories personal. Custom Blossom combines a responsive storefront, live design previews, theme and text customization, and an Express/MongoDB commerce backend.',
+    tags: ['React', 'Node.js', 'Express', 'MongoDB', 'Firebase'],
+    repo: 'https://github.com/Rudy2312/Custom-Blossom-',
+    art: 'blossom',
   },
 ];
 
@@ -89,24 +92,35 @@ function CaseArt({ type, name }) {
             <circle cx="28" cy="150" r="3.2" /><circle cx="112" cy="118" r="3.2" />
           </g>
         </svg>
-        <span className="case-art__label mono">AI SPRINT / RANK 09</span>
-        <span className="case-art__word">TETRA<em>038</em></span>
+        <span className="case-art__label mono">YOLO DETECTOR / LIVE MONITORING</span>
+        <span className="case-art__word">FASAL<em>RAKSHA</em></span>
       </div>
     );
   }
-  if (type === 'kanad') {
+  if (type === 'vriddhaksha') {
     return (
-      <div className="case-art case-art--kanad">
-        <div className="kanad-frame">
-          <svg className="kanad-leaf" viewBox="0 0 100 100" aria-hidden="true">
-            <path d="M50 8 C80 28 84 62 50 92 C16 62 20 28 50 8 Z" fill="currentColor" />
-            <path d="M50 18 L50 86 M50 40 L36 30 M50 54 L66 42 M50 68 L38 60" stroke="#c7ef9c" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      <div className="case-art case-art--vriddhaksha">
+        <div className="cyber-shield-frame">
+          <svg className="cyber-shield" viewBox="0 0 100 100" aria-hidden="true">
+            <path d="M50 8 84 22v25c0 22-13 37-34 47C29 84 16 69 16 47V22L50 8Z" fill="currentColor" />
+            <path d="m35 50 10 10 21-23" stroke="#c5e1ff" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <span className="kanad-scan" />
-          <span className="kanad-corners" />
+          <span className="cyber-scan" />
+          <span className="cyber-corners" />
         </div>
-        <span className="case-art__label mono">VISION MODEL / THREAT DETECTED</span>
-        <span className="case-art__word">KANAD<em>SHIELD</em></span>
+        <span className="case-art__label mono">CYBER SAFETY / FRAUD PROTECTION</span>
+        <span className="case-art__word">VRIDDHA<em>KSHA</em></span>
+      </div>
+    );
+  }
+  if (type === 'blossom') {
+    return (
+      <div className="case-art case-art--blossom">
+        <div className="blossom-mark" aria-hidden="true">
+          <i /><i /><i /><i /><i /><b />
+        </div>
+        <span className="case-art__label mono">DESIGN / PERSONALIZE / PREVIEW</span>
+        <span className="case-art__word">CUSTOM<em>BLOSSOM</em></span>
       </div>
     );
   }
@@ -123,54 +137,94 @@ function CaseArt({ type, name }) {
   );
 }
 
-function CaseStudy({ project, index }) {
-  const mediaRef = useRef(null);
+function ProjectDetails({ project, index, total }) {
+  return (
+    <div className="case__body swap-details" key={project.id}>
+      <div className="case__index">
+        <span className="case__number">{String(index + 1).padStart(2, '0')}</span>
+        <span className="mono">{project.category.toUpperCase()}</span>
+      </div>
 
-  const trackCursor = (event) => {
-    const media = mediaRef.current;
-    if (!media) return;
-    const rect = media.getBoundingClientRect();
-    media.style.setProperty('--cx', `${event.clientX - rect.left}px`);
-    media.style.setProperty('--cy', `${event.clientY - rect.top}px`);
+      <h3 className="case__title">{project.name}<span>.</span></h3>
+      <p className="case__description">{project.description}</p>
+      <p className="case__tags mono">{project.tags.join(', ').toUpperCase()}</p>
+
+      <dl className="case__meta">
+        <div><dt className="mono">YEAR</dt><dd>{project.year}</dd></div>
+        <div><dt className="mono">ROLE</dt><dd>{project.role}</dd></div>
+        <div><dt className="mono">STATUS</dt><dd>{project.status}</dd></div>
+      </dl>
+
+      <div className="swap-actions">
+        <SlideCommit
+          className="swap-slide"
+          label="Slide to open repository"
+          doneLabel="Opening GitHub"
+          errorLabel="Couldn't open"
+          width={300}
+          height={56}
+          radius={28}
+          trackColor="#181818"
+          handleColor="#b7fa65"
+          successColor="#f4f2eb"
+          holdMs={1800}
+          onConfirm={() => {
+            window.location.href = project.repo;
+          }}
+        />
+        <div className="swap-nav" role="group" aria-label="Browse projects">
+          <span className="mono swap-nav__count">{String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProjectStack() {
+  const swapRef = useRef(null);
+  const [active, setActive] = useState(0);
+  const activeRef = useRef(0);
+
+  const handleChange = (index) => {
+    activeRef.current = index;
+    setActive(index);
+  };
+
+  // Clicking a card behind brings it to the front; clicking the front card opens its repo in current tab.
+  const handleCardClick = (index) => {
+    if (index === activeRef.current) {
+      window.location.href = projects[index].repo;
+    }
   };
 
   return (
-    <article className={`case reveal${index % 2 ? ' case--flip' : ''}`}>
-      <a
-        ref={mediaRef}
-        className="case__media"
-        href={project.repo}
-        target="_blank"
-        rel="noreferrer"
-        onMouseMove={trackCursor}
-        aria-label={`Open the ${project.name} repository on GitHub`}
-      >
-        <CaseArt type={project.art} name={project.name} />
-        <span className="case__cursor mono" aria-hidden="true">VIEW REPO <ArrowUpRight size={13} /></span>
-      </a>
-
-      <div className="case__body">
-        <div className="case__index">
-          <span className="case__number">{String(index + 1).padStart(2, '0')}</span>
-          <span className="mono">{project.category.toUpperCase()}</span>
+    <AnimatedContent className="swap-stage" id="projects" distance={80} duration={1} blur={8} threshold={0.12}>
+      <div className="swap-info">
+        <ProjectDetails project={projects[active]} index={active} total={projects.length} />
+        <div className="swap-controls">
+          <span className="mono swap-hint">DRAG, CLICK OR USE ARROWS</span>
         </div>
-
-        <h3 className="case__title">{project.name}<span>.</span></h3>
-        <p className="case__description">{project.description}</p>
-        <p className="case__tags mono">{project.tags.join(', ').toUpperCase()}</p>
-
-        <dl className="case__meta">
-          <div><dt className="mono">YEAR</dt><dd>{project.year}</dd></div>
-          <div><dt className="mono">ROLE</dt><dd>{project.role}</dd></div>
-          <div><dt className="mono">STATUS</dt><dd>{project.status}</dd></div>
-        </dl>
-
-        <a className="case__repo mono" href={project.repo} target="_blank" rel="noreferrer">
-          <span>EXPLORE THE REPOSITORY</span>
-          <i><ArrowUpRight size={16} /></i>
-        </a>
       </div>
-    </article>
+
+      <div className="swap-cards">
+        <CardSwap
+          ref={swapRef}
+          width={460}
+          height={340}
+          delay={5000}
+          cardDistance={56}
+          verticalDistance={64}
+          onChange={handleChange}
+          onCardClick={handleCardClick}
+        >
+          {projects.map((project) => (
+            <Card key={project.id} className="swap-card">
+              <CaseArt type={project.art} name={project.name} />
+            </Card>
+          ))}
+        </CardSwap>
+      </div>
+    </AnimatedContent>
   );
 }
 
@@ -181,24 +235,20 @@ export default function WorkSection() {
     <section className="work section-shell section-pad" id="work">
       <SectionLabel number="02" right="[ CASE STUDIES ]">A FEW THINGS I'VE MADE</SectionLabel>
 
-      <header className="work-head">
-        <h2 className="work-head__title reveal">
+      <AnimatedContent className="work-head" distance={60} duration={0.9} stagger={0.12} threshold={0.15}>
+        <h2 className="work-head__title">
           FEATURED
           <br />
           <span>PROJECTS<b>.</b></span>
           <sup className="mono">({String(projects.length).padStart(2, '0')})</sup>
         </h2>
-        <p className="work-head__note reveal">
+        <p className="work-head__note">
           A curated selection of products, prototypes and experiments. Each one began with a real problem
           and ended as something that works, with every line of code open to explore.
         </p>
-      </header>
+      </AnimatedContent>
 
-      <div className="case-list" id="projects">
-        {projects.map((project, index) => (
-          <CaseStudy project={project} index={index} key={project.id} />
-        ))}
-      </div>
+      <ProjectStack />
 
       <div className="work-more reveal">
         <div className="work-more__marquee mono" aria-hidden="true">
