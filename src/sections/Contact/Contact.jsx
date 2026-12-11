@@ -28,19 +28,27 @@ function ContactScene() {
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return undefined;
-    if (!('IntersectionObserver' in window)) {
-      setPlanetReady(true);
-      return undefined;
+
+    // Pre-warm AsteroidBeltPlanet during idle time so WebGL/shader setup
+    // never causes a ~1s hitch when scrolling from Projects to Research.
+    let idleId;
+    let timerId;
+    const warm = () => setPlanetReady(true);
+
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      idleId = window.requestIdleCallback(warm, { timeout: 2000 });
+    } else {
+      timerId = window.setTimeout(warm, 1200);
     }
 
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        setPlanetReady(true);
-        observer.disconnect();
+    return () => {
+      if (idleId !== undefined && 'cancelIdleCallback' in window) {
+        window.cancelIdleCallback(idleId);
       }
-    }, { rootMargin: '1000px 0px' });
-    observer.observe(scene);
-    return () => observer.disconnect();
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+      }
+    };
   }, []);
 
   useLayoutEffect(() => {
