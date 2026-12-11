@@ -2,11 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import AsteroidBeltPlanet from '../../components/ui/asteroid-belt-planet.tsx';
+import { EMAIL } from '../../config/contact';
 import './Contact.css';
 
 gsap.registerPlugin(ScrollTrigger);
-
-const EMAIL = 'YOUR_EMAIL@example.com';
 
 /* Every glyph is its own span so the scroll timeline can pull the text apart. */
 function Chars({ text }) {

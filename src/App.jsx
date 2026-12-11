@@ -12,6 +12,7 @@ import RubberPortrait, { PORTRAIT_LINES } from './components/ui/RubberPortrait.t
 import SkillsSection from './components/SkillsSection.tsx';
 import WorkSection from './sections/Work/WorkSection.jsx';
 import Contact from './sections/Contact/Contact.jsx';
+import FooterSection from './components/FooterSection.tsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -137,6 +138,7 @@ export default function App() {
         <Journey />
       </main>
       <Contact />
+      <FooterSection />
       <div className="fixed-note mono"><span>R / PORTFOLIO</span><span>SCROLL TO EXPLORE ↓</span></div>
     </>
   );

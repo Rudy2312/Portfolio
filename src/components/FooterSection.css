@@ -2,60 +2,294 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: clamp(36px, 5vw, 64px) clamp(12px, 3vw, 32px);
-  background: #05080f;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  padding: 64px 0 28px;
+  z-index: 9;
 }
 
-.footer-section__background,
-.footer-section__overlay {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.footer-section__background {
-  z-index: -2;
-  background-image: url("/images/footer-galaxy.webp");
-  background-size: cover;
-  background-position: center 35%;
-}
-
-.footer-section__overlay {
-  z-index: -1;
-  background: linear-gradient(
-    180deg,
-    rgba(5, 8, 15, 0.58) 0%,
-    rgba(5, 8, 15, 0.66) 48%,
-    rgba(5, 8, 15, 0.9) 100%
-  );
-}
-
-.footer-section__content {
+.footer-section__inner {
   position: relative;
-  z-index: 0;
-  width: min(1240px, 100%);
-  margin-inline: auto;
-  padding: 32px;
+  z-index: 1;
 }
 
-.footer-section .lgwf {
-  --glass-accent: #9CFF18;
+.footer-section__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
 }
 
-.footer-section .g-wordmark-canvas {
-  height: clamp(145px, 20vw, 280px) !important;
+.footer-section__brand svg {
+  width: 44px;
+  height: 44px;
+  color: var(--paper);
 }
 
-.footer-section .g-wordmark-fallback {
-  white-space: nowrap;
+.footer-section h2 {
+  max-width: 800px;
+  margin: 72px 0 34px;
+  font: 700 clamp(52px, 8vw, 112px)/0.88 var(--editorial);
+  letter-spacing: -0.07em;
+}
+
+.footer-message {
+  position: relative;
+  width: 74%;
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  margin-bottom: 82px;
+  padding: 6px 6px 6px 22px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(244, 242, 235, 0.035);
+  transition:
+    width 0.55s cubic-bezier(.4, 0, .2, 1),
+    padding 0.55s cubic-bezier(.4, 0, .2, 1),
+    background 0.55s cubic-bezier(.4, 0, .2, 1),
+    border-color 0.55s cubic-bezier(.4, 0, .2, 1);
+}
+
+.footer-message__input {
+  width: 100%;
+  min-width: 0;
+  height: 54px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--paper);
+  font: 500 15px var(--body);
+  transition:
+    opacity 0.62s cubic-bezier(.4, 0, .2, 1),
+    transform 0.62s cubic-bezier(.4, 0, .2, 1);
+}
+
+.footer-message__input::placeholder { color: var(--muted); }
+
+.footer-message__button {
+  position: relative;
+  flex: 0 0 54px;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  margin-left: 10px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--paper);
+  cursor: pointer;
+  transition:
+    background 0.55s cubic-bezier(.4, 0, .2, 1),
+    border-color 0.55s cubic-bezier(.4, 0, .2, 1),
+    color 0.55s cubic-bezier(.4, 0, .2, 1),
+    transform 0.55s cubic-bezier(.4, 0, .2, 1);
+}
+
+.footer-message__plane,
+.footer-message__check {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  transition:
+    transform 0.55s cubic-bezier(.4, 0, .2, 1),
+    opacity 0.55s cubic-bezier(.4, 0, .2, 1);
+}
+
+.footer-message__plane {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.footer-message__check {
+  opacity: 0;
+  transform: scale(.5) rotate(-40deg);
+}
+
+.footer-message__flight-plane {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  color: var(--lime);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.footer-message__flight-plane svg {
+  width: 18px;
+  height: 18px;
+}
+
+.footer-message.is-sending .footer-message__input {
+  opacity: 0;
+  transform: translateX(14px);
+}
+
+.footer-message.is-sending .footer-message__plane,
+.footer-message.sent .footer-message__plane {
+  opacity: 0;
+  transform: scale(.25) rotate(-45deg);
+}
+
+.footer-message.is-sending .footer-message__check,
+.footer-message.sent .footer-message__check {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.footer-message.is-sending .footer-message__flight-plane {
+  animation: message-plane-flight 620ms cubic-bezier(.4, 0, .2, 1) forwards;
+}
+
+.footer-message.sent {
+  width: 48%;
+  background: rgba(183, 250, 101, 0.09);
+  border-color: rgba(183, 250, 101, 0.42);
+}
+
+.footer-message.sent .footer-message__button {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: #101010;
+  transform: scale(1.06);
+}
+
+@keyframes message-plane-flight {
+  0% {
+    opacity: 0;
+    transform: translate(0, -50%) scale(.7);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(240%, -190%) scale(1.15) rotate(12deg);
+  }
+}
+
+.footer-section__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 40px;
+  padding: 22px 0 62px;
+  border-top: 1px solid var(--line);
+}
+
+.footer-section__column > p {
+  margin: 0 0 18px;
+  color: var(--muted);
+}
+
+.footer-section__links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  color: #cfcfc8;
+  font-size: 14px;
+}
+
+.footer-section__links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.25s ease;
+}
+
+.footer-section__links a svg {
+  width: 12px;
+  height: 12px;
+}
+
+.footer-section__links a:hover {
+  color: var(--lime);
+}
+
+.footer-section__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.footer-section__bottom p {
+  margin: 0;
+}
+
+.footer-section__bottom a {
+  color: var(--lime);
+}
+
+.footer-section__bottom > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.footer-section__bottom > a svg {
+  width: 12px;
+  height: 12px;
+}
+
+@media (max-width: 900px) {
+  .footer-section__grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 @media (max-width: 640px) {
   .footer-section {
-    padding: 24px 12px;
+    padding-top: 36px;
   }
 
-  .footer-section__content {
-    padding: 20px;
+  .footer-section h2 {
+    margin: 58px 0 24px;
+    font-size: clamp(48px, 16vw, 72px);
+  }
+
+  .footer-message {
+    width: 100%;
+    min-height: 62px;
+    margin-bottom: 58px;
+  }
+
+  .footer-message.sent {
+    width: 64%;
+  }
+
+  .footer-message__input {
+    height: 50px;
+  }
+
+  .footer-message__button {
+    flex-basis: 50px;
+    width: 50px;
+    height: 50px;
+  }
+
+  .footer-section__grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 38px 20px;
+    padding-bottom: 44px;
+  }
+
+  .footer-section__bottom {
+    align-items: flex-start;
+  }
+
+  .footer-section__bottom p {
+    max-width: 220px;
+    line-height: 1.8;
   }
 }
